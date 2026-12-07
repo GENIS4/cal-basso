@@ -54,6 +54,7 @@ h1{font:700 clamp(34px,5vw,50px)/1.05 Fraunces,Georgia,serif;letter-spacing:-.02
 .trav{border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:16px;background:var(--wall)}
 .trav .th{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
 .trav .th b{font:700 18px Fraunces,Georgia,serif}
+.paga{background:var(--bg);border:1px solid var(--olive);border-radius:99px;padding:6px 12px;font-size:14px}
 .trav .sub2{grid-column:1/-1;font-weight:700;font-size:14px;color:var(--olive);margin-top:6px}
 .modal{position:fixed;inset:0;z-index:60;background:rgba(20,22,15,.55);display:grid;place-items:start center;overflow:auto;padding:24px 12px}
 .modal .card{max-width:760px;width:100%}
@@ -178,7 +179,7 @@ summary{cursor:pointer;font:700 20px Fraunces,Georgia,serif}
           <div><label for="menors">Menors de 16 anys (no paguen l'impost turístic)</label><input id="menors" type="number" min="0" value="0"></div>
           <div><label for="din">Entrada</label><input id="din" type="date" required></div>
           <div><label for="dout">Sortida</label><input id="dout" type="date" required></div>
-          <div class="full"><label for="nom">Nom i cognoms del client</label><input id="nom" required></div>
+          <div class="full"><label for="nom">Client que paga (surt a la factura)</label><input id="nom" required></div>
           <div><label for="doc">NIF / DNI / passaport</label><input id="doc" required></div>
           <div><label for="pais">País</label><input id="pais" value="Espanya"></div>
           <div class="full"><label for="adreca">Adreça del client</label><input id="adreca"></div>
@@ -510,14 +511,20 @@ const TF=[["sub","Dades identificatives"],["tdoc","Tipus document identificatiu"
  ["sub","Dades personals"],["nom","Nom"],["c1","1r cognom"],["c2","2n cognom"],["sexe","Sexe","sel",["",...SEXE]],["naix","Data naixement","date"],["nac","País / Nacionalitat"],["email","Correu electrònic"],["par","Relació de parentesc entre els viatgers","sel",PARENT],["tel","Núm. de telèfon"],
  ["sub","Adreça postal"],["adr","Adreça"],["pais","País"],["prov","Província"],["mun","Municipi"],["loc","Localitat"],["cp","Codi postal"]];
 let travs=[],travTarget=0;
-const newTrav=()=>({tdoc:"DNI",nac:"Espanya",pais:"Espanya"});
+const newTrav=()=>({tdoc:"DNI",nac:"Espanya",pais:"Espanya",paga:!travs.some(t=>t.paga)});
+// El viatger que paga és el client de la factura: les seves dades passen a la reserva
+function syncPayer(){const t=travs.find(x=>x.paga);if(!t||$("nom").disabled)return;
+  const nm=[t.nom,t.c1,t.c2].filter(Boolean).join(" ");if(nm)$("nom").value=nm;if(t.doc)$("doc").value=t.doc;if(t.nac)$("pais").value=t.nac;
+  const ad=[t.adr,[t.cp,t.loc||t.mun].filter(Boolean).join(" "),t.prov&&t.prov!==t.mun?t.prov:"",t.pais&&t.pais!=="Espanya"?t.pais:""].filter(Boolean).join(", ");if(ad)$("adreca").value=ad;
+  if(t.email)$("email").value=t.email;if(t.tel)$("tel").value=t.tel;update()}
 function renderTravs(){
-  $("travs").innerHTML=travs.map((t,i)=>`<div class="trav" data-i="${i}"><div class="th"><b>Viatger ${i+1}${t.nom?" · "+esc(t.nom+" "+(t.c1||"")):""}</b><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn roofb" type="button" data-tact="dni">📷 DNI d'aquest viatger</button><button class="btn del" type="button" data-tact="rm">Treure</button></span></div><div class="grid g4">${TF.map(([f,l,ty,op])=>f==="sub"?`<div class="sub2">${l}</div>`:`<div${f==="adr"?' class="full"':""}><label>${l}</label>${ty==="sel"?`<select data-f="${f}">${op.map(o=>`<option${(t[f]||"")===o?" selected":""}>${o}</option>`).join("")}</select>`:`<input data-f="${f}" type="${ty||"text"}" value="${esc(t[f]||"")}">`}</div>`).join("")}</div></div>`).join("")||`<p class="empty">Encara no hi ha cap viatger. Prem «Pujar fotos del DNI» a la reserva o «+ Afegir viatger».</p>`;
+  $("travs").innerHTML=travs.map((t,i)=>`<div class="trav" data-i="${i}"><div class="th"><b>Viatger ${i+1}${t.nom?" · "+esc(t.nom+" "+(t.c1||"")):""}</b><label class="chk paga"><input type="radio" name="paga" data-paga="${i}"${t.paga?" checked":""}> 💶 Paga aquest (surt a la factura)</label><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn roofb" type="button" data-tact="dni">📷 DNI d'aquest viatger</button><button class="btn del" type="button" data-tact="rm">Treure</button></span></div><div class="grid g4">${TF.map(([f,l,ty,op])=>f==="sub"?`<div class="sub2">${l}</div>`:`<div${f==="adr"?' class="full"':""}><label>${l}</label>${ty==="sel"?`<select data-f="${f}">${op.map(o=>`<option${(t[f]||"")===o?" selected":""}>${o}</option>`).join("")}</select>`:`<input data-f="${f}" type="${ty||"text"}" value="${esc(t[f]||"")}">`}</div>`).join("")}</div></div>`).join("")||`<p class="empty">Encara no hi ha cap viatger. Prem «Pujar fotos del DNI» a la reserva o «+ Afegir viatger».</p>`;
 }
-$("travs").addEventListener("input",e=>{const x=e.target.closest("[data-f]");if(!x)return;const i=+x.closest(".trav").dataset.i;travs[i][x.dataset.f]=x.value});
-$("travs").addEventListener("change",e=>{const x=e.target.closest("[data-f]");if(!x)return;const i=+x.closest(".trav").dataset.i;travs[i][x.dataset.f]=x.value});
+$("travs").addEventListener("input",e=>{const x=e.target.closest("[data-f]");if(!x)return;const i=+x.closest(".trav").dataset.i;travs[i][x.dataset.f]=x.value;if(travs[i].paga)syncPayer()});
+$("travs").addEventListener("change",e=>{const pg=e.target.closest("[data-paga]");if(pg){travs.forEach((t,j)=>t.paga=j===+pg.dataset.paga);syncPayer();renderTravs();return}
+  const x=e.target.closest("[data-f]");if(!x)return;const i=+x.closest(".trav").dataset.i;travs[i][x.dataset.f]=x.value;if(travs[i].paga)syncPayer()});
 $("travs").addEventListener("click",e=>{const b=e.target.closest("[data-tact]");if(!b)return;const i=+b.closest(".trav").dataset.i;
-  if(b.dataset.tact==="rm"){travs.splice(i,1);renderTravs();return}
+  if(b.dataset.tact==="rm"){const was=travs[i].paga;travs.splice(i,1);if(was&&travs[0]){travs[0].paga=true;syncPayer()}renderTravs();return}
   travTarget=i;getOcr().catch(()=>{});$("travFile").click()});
 $("addTrav").addEventListener("click",()=>{travs.push(newTrav());syncHostes();renderTravs()});
 const syncHostes=()=>{if(travs.length>(Number($("hostes").value)||0)){$("hostes").value=travs.length;update()}};
@@ -527,8 +534,8 @@ function regFill(b){
   $("rgNum").value=b.contracte||(Math.max(0,...bookings.filter(x=>(x.dataContracte||"").startsWith(yr)).map(x=>x.contracte||0))+1);
   $("rgData").value=b.dataContracte||today;$("rgHin").value=b.horaIn||"16:00";$("rgHout").value=b.horaOut||"11:00";$("rgPag").value=b.pagament||"";$("rgHab").value=b.habitacions||"";$("rgNet").checked=!!b.internet;
 }
-const travToRow=(t,i,rid)=>({reserva:rid,ordre:i,tipus_doc:t.tdoc||null,doc:t.doc||null,suport:t.suport||null,data_exp:t.dexp||null,nom:t.nom||null,cognom1:t.c1||null,cognom2:t.c2||null,sexe:t.sexe||null,naixement:t.naix||null,nacionalitat:t.nac||null,email:t.email||null,parentiu:t.par||null,tel:t.tel||null,adreca:t.adr||null,pais:t.pais||null,provincia:t.prov||null,municipi:t.mun||null,localitat:t.loc||null,cp:t.cp||null});
-const travFromRow=r=>({tdoc:r.tipus_doc||"",doc:r.doc||"",suport:r.suport||"",dexp:r.data_exp||"",nom:r.nom||"",c1:r.cognom1||"",c2:r.cognom2||"",sexe:r.sexe||"",naix:r.naixement||"",nac:r.nacionalitat||"",email:r.email||"",par:r.parentiu||"",tel:r.tel||"",adr:r.adreca||"",pais:r.pais||"",prov:r.provincia||"",mun:r.municipi||"",loc:r.localitat||"",cp:r.cp||""});
+const travToRow=(t,i,rid)=>({reserva:rid,ordre:i,tipus_doc:t.tdoc||null,doc:t.doc||null,suport:t.suport||null,data_exp:t.dexp||null,nom:t.nom||null,cognom1:t.c1||null,cognom2:t.c2||null,sexe:t.sexe||null,naixement:t.naix||null,nacionalitat:t.nac||null,email:t.email||null,parentiu:t.par||null,tel:t.tel||null,paga:!!t.paga,adreca:t.adr||null,pais:t.pais||null,provincia:t.prov||null,municipi:t.mun||null,localitat:t.loc||null,cp:t.cp||null});
+const travFromRow=r=>({tdoc:r.tipus_doc||"",doc:r.doc||"",suport:r.suport||"",dexp:r.data_exp||"",nom:r.nom||"",c1:r.cognom1||"",c2:r.cognom2||"",sexe:r.sexe||"",naix:r.naixement||"",nac:r.nacionalitat||"",email:r.email||"",par:r.parentiu||"",tel:r.tel||"",paga:!!r.paga,adr:r.adreca||"",pais:r.pais||"",prov:r.provincia||"",mun:r.municipi||"",loc:r.localitat||"",cp:r.cp||""});
 async function loadTravs(id){
   travs=[];renderTravs();if(!db||!id)return;
   const{data,error}=await db.from("viatgers").select("*").eq("reserva",id).order("ordre");
@@ -554,7 +561,7 @@ $("saveTrav").addEventListener("click",async()=>{
 const dmy=d=>d?fmt(d):"";
 function fitxaRows(){
   const o=readForm(),r=regRead(),rows=[["sec","Dades del contracte"],["Establiment assignat",APTS[o.apt].name],["Número de contracte",r.contracte],["Data formalització contracte",dmy(r.data_contracte)],["Data entrada",dmy(o.in)+(r.hora_in?" "+r.hora_in:"")],["Data sortida",dmy(o.out)+(r.hora_out?" "+r.hora_out:"")],["Nombre de viatgers",travs.length||o.hostes],["Tipus pagament",r.pagament],["Nombre d'habitacions",r.habitacions],["Disposa d'internet",r.internet?"Sí":"No"]];
-  travs.forEach((t,i)=>{rows.push(["sec","Viatger "+(i+1)]);TF.forEach(([f,l,ty])=>{if(f==="sub")return;rows.push([l,ty==="date"?dmy(t[f]):t[f]])})});
+  travs.forEach((t,i)=>{rows.push(["sec","Viatger "+(i+1)+(t.paga?" · paga":"")]);TF.forEach(([f,l,ty])=>{if(f==="sub")return;rows.push([l,ty==="date"?dmy(t[f]):t[f]])})});
   return rows;
 }
 $("fitxaBtn").addEventListener("click",()=>{
@@ -793,8 +800,8 @@ $("photoFile").addEventListener("change",async e=>{
     const x=await readDocs(files,say);
     if(!x.r&&!x.adr)say(FAIL);
     else{
-      if(x.nom)$("nom").value=x.nom;if(x.r&&x.r.doc)$("doc").value=x.r.doc;if(x.r&&x.r.pais)$("pais").value=PAIS[x.r.pais]||x.r.pais;if(x.adr)$("adreca").value=x.adr;
-      fillTrav(t0,x);syncHostes();renderTravs();update();say(msgFor(x));
+      fillTrav(t0,x);if(t0.paga){if(x.nom)$("nom").value=x.nom;if(x.r&&x.r.doc)$("doc").value=x.r.doc;if(x.r&&x.r.pais)$("pais").value=PAIS[x.r.pais]||x.r.pais;if(x.adr)$("adreca").value=x.adr}
+      syncHostes();renderTravs();update();say(msgFor(x)+(t0.paga?"":" (Viatger 1; el client de la factura és qui té marcat «Paga aquest».)"));
     }
   }catch(err){say("No s'ha pogut llegir la foto. Comprova la connexió i torna-ho a provar.");}
   btn.disabled=false;
@@ -804,7 +811,7 @@ $("travFile").addEventListener("change",async e=>{
   const t=travs[travTarget];if(!t)return;const say=m=>$("rgMsg").textContent=m;say("Llegint el DNI del viatger "+(travTarget+1)+"…");
   try{const bl=await Promise.all(files.map(photoJpeg));pendingDni=pendingDni.filter(x=>x.t!==t).concat(bl.map(blob=>({blob,t})));}catch(e3){}
   try{const x=await readDocs(files,say);if(!x.r&&!x.adr){say(FAIL);return}
-    fillTrav(t,x);if(travTarget===0){if(x.nom)$("nom").value=x.nom;if(x.r&&x.r.doc)$("doc").value=x.r.doc;if(x.adr)$("adreca").value=x.adr;update()}
+    fillTrav(t,x);if(t.paga){if(x.nom)$("nom").value=x.nom;if(x.r&&x.r.doc)$("doc").value=x.r.doc;if(x.r&&x.r.pais)$("pais").value=PAIS[x.r.pais]||x.r.pais;if(x.adr)$("adreca").value=x.adr;update()}
     renderTravs();say("Viatger "+(travTarget+1)+": "+msgFor(x)+" Prem «Desar viatgers».");}
   catch(err){say("No s'ha pogut llegir la foto. Comprova la connexió i torna-ho a provar.");}
 });

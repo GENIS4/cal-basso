@@ -177,6 +177,7 @@ create table if not exists viatgers(
   creat        timestamptz default now()
 );
 create index if not exists viatgers_reserva on viatgers(reserva);
+alter table viatgers add column if not exists paga boolean default false; -- qui paga surt a la factura
 
 -- 3. Només els correus autoritzats hi poden entrar
 alter table viatgers enable row level security;
