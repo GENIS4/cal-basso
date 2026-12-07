@@ -46,6 +46,11 @@ h1{font:700 clamp(34px,5vw,50px)/1.05 Fraunces,Georgia,serif;letter-spacing:-.02
 .d.st{border-radius:16px 6px 6px 16px}
 .d.en{border-radius:6px 16px 16px 6px}
 .d.sel{background:var(--ochre);color:#1d2010;font-weight:700}
+.d.rng{background:light-dark(#f3d58f,#6b5317);color:var(--ink);font-weight:600;border-radius:0}
+.pickbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;background:var(--oliveS);border-radius:10px;padding:10px 12px;margin-top:10px;font-size:15px}
+.pickbar b{font-weight:700}
+.pickbar .warnx{color:var(--red);font-size:14px;flex-basis:100%}
+.pickbar .btn{padding:8px 16px;min-height:40px}
 .d.cur{outline:3px solid var(--ochre);outline-offset:-3px}
 .door{display:flex;justify-content:space-between;align-items:end;gap:10px;margin-top:12px}
 .doorway{width:64px;height:78px;background:var(--roofD);border-radius:32px 32px 0 0;position:relative;flex:none}
@@ -235,18 +240,20 @@ const dl={save:async({filename,data})=>{const b=data instanceof Blob?data:new Bl
 const toRow=o=>({apt:o.apt,entrada:o.in,sortida:o.out,nom:o.nom,doc:o.doc,pais:o.pais,adreca:o.adreca,email:o.email,tel:o.tel,hostes:o.hostes,total:o.total,iva_inclos:o.ivaInclos});
 const fromRow=r=>({id:r.id,apt:r.apt,in:r.entrada,out:r.sortida,nom:r.nom||"",doc:r.doc||"",pais:r.pais||"",adreca:r.adreca||"",email:r.email||"",tel:r.tel||"",hostes:r.hostes||1,total:Number(r.total)||0,ivaInclos:r.iva_inclos!==false,factura:r.factura,dataFactura:r.data_factura});
 let me=null;
-let db=null,bookings=[],cfg={},editing=null,pick={apt:null,a:null};
+let db=null,bookings=[],cfg={},editing=null,pick={apt:null,a:null,b:null};
 const view={pitxo:new Date(),miquel:new Date()};
 for(const k in view)view[k]=new Date(view[k].getFullYear(),view[k].getMonth(),1);
 
 function roof(k){return `<svg class="roof" viewBox="0 0 600 150" preserveAspectRatio="none" aria-hidden="true"><defs><pattern id="t${k}" width="34" height="18" patternUnits="userSpaceOnUse"><rect width="34" height="18" fill="var(--roof)"/><path d="M0 18 Q17 4 34 18" fill="none" stroke="var(--roofD)" stroke-width="3"/></pattern></defs><rect x="${k=="pitxo"?440:110}" y="10" width="38" height="70" fill="var(--stone)"/><rect x="${k=="pitxo"?434:104}" y="4" width="50" height="12" fill="var(--roofD)"/><polygon points="0,150 300,22 600,150" fill="url(#t${k})"/><polygon points="0,150 300,22 600,150" fill="none" stroke="var(--roofD)" stroke-width="6"/><circle cx="300" cy="96" r="22" fill="var(--wall)" stroke="var(--roofD)" stroke-width="5"/><path d="M300 74v44M278 96h44" stroke="var(--roofD)" stroke-width="4"/></svg>`}
 
 function buildHouses(){
-  $("houses").innerHTML=Object.keys(APTS).map(k=>`<article class="house" data-k="${k}">${roof(k)}<div class="wall"><div class="plaque"><h2>${APTS[k].name}</h2><div class="nav"><button class="ib" data-nav="-1" aria-label="Mes anterior">‹</button><b id="m-${k}"></b><button class="ib" data-nav="1" aria-label="Mes següent">›</button></div></div><div class="cal" id="c-${k}"></div><div class="door"><div class="legend"><span><i style="background:var(--olive)"></i>Reservat</span><span><i style="background:var(--roof)"></i>Facturat</span><span><i style="background:var(--ochre)"></i>Selecció</span><span id="n-${k}"></span></div><div class="doorway"></div></div></div></article>`).join("");
+  $("houses").innerHTML=Object.keys(APTS).map(k=>`<article class="house" data-k="${k}">${roof(k)}<div class="wall"><div class="plaque"><h2>${APTS[k].name}</h2><div class="nav"><button class="ib" data-nav="-1" aria-label="Mes anterior">‹</button><b id="m-${k}"></b><button class="ib" data-nav="1" aria-label="Mes següent">›</button></div></div><div class="cal" id="c-${k}"></div><div class="pickbar" id="p-${k}" hidden></div><div class="door"><div class="legend"><span><i style="background:var(--olive)"></i>Reservat</span><span><i style="background:var(--roof)"></i>Facturat</span><span><i style="background:var(--ochre)"></i>Selecció</span><span id="n-${k}"></span></div><div class="doorway"></div></div></div></article>`).join("");
   $("houses").addEventListener("click",e=>{
     const h=e.target.closest(".house");if(!h)return;const k=h.dataset.k;
     const nb=e.target.closest("[data-nav]");
     if(nb){view[k]=new Date(view[k].getFullYear(),view[k].getMonth()+Number(nb.dataset.nav),1);drawCal(k);return}
+    const act=e.target.closest("[data-act]");
+    if(act){if(act.dataset.act==="go")goPick();else{pick={apt:null,a:null,b:null};drawAll()}return}
     const d=e.target.closest(".d");if(d&&d.dataset.date)dayClick(k,d.dataset.date);
   });
 }
@@ -262,28 +269,39 @@ function drawCal(k){
   for(let d=1;d<=len;d++){
     const ds=y+"-"+pad(m+1)+"-"+pad(d),b=bookingOn(k,ds);let c="d";
     if(b){c+=" bk";if(b.factura)c+=" inv";if(ds===b.in)c+=" st";const nx=iso(new Date(y,m,d+1));if(nx===b.out)c+=" en";if(editing&&b.id===editing)c+=" cur"}
-    if(pick.apt===k&&pick.a===ds)c+=" sel";
+    if(pick.apt===k&&pick.a){if(ds===pick.a||ds===pick.b)c+=" sel";else if(pick.b&&ds>pick.a&&ds<pick.b)c+=" rng"}
     if(ds===today)c+=" today";
     h+=`<button class="${c}" data-date="${ds}" aria-label="${d} ${MES[m]}${b?", reservat per "+esc(b.nom):""}">${d}</button>`;
   }
   $("c-"+k).innerHTML=h;
   const mo=y+"-"+pad(m+1),n=bookings.filter(b=>b.apt===k).reduce((s,b)=>{let c=0;for(let t=parse(b.in);t<parse(b.out);t.setDate(t.getDate()+1))if(iso(t).startsWith(mo))c++;return s+c},0);
   $("n-"+k).textContent=n+" nits ocupades";
+  const bar=$("p-"+k);
+  if(pick.apt!==k||!pick.a){bar.hidden=true;bar.innerHTML="";}
+  else if(!pick.b){bar.hidden=false;bar.innerHTML=`<span>Entrada el <b>${fmt(pick.a)}</b>. Ara toca el dia de sortida.</span><button class="btn" type="button" data-act="cancel">Cancel·lar</button>`}
+  else{const cl=bookings.find(x=>x.apt===k&&pick.a<x.out&&pick.b>x.in);bar.hidden=false;bar.innerHTML=`<span>Del <b>${fmt(pick.a)}</b> al <b>${fmt(pick.b)}</b> · ${nights(pick.a,pick.b)} nits</span><span style="display:flex;gap:8px"><button class="btn" type="button" data-act="cancel">Cancel·lar</button><button class="btn pri" type="button" data-act="go"${cl?" disabled":""}>Continuar</button></span>${cl?`<span class="warnx">Aquestes dates se solapen amb la reserva de ${esc(cl.nom)} (${fmt(cl.in)} – ${fmt(cl.out)}).</span>`:""}`}
 }
 const drawAll=()=>{for(const k in APTS)drawCal(k)};
 
 function dayClick(k,ds){
   const b=bookingOn(k,ds);
-  if(b&&!pick.a){loadBooking(b);return}
-  if(!pick.a||pick.apt!==k){clearForm(false);pick={apt:k,a:ds};$("apt").value=k;$("din").value=ds;$("dout").value="";$("fLead").textContent="Entrada el "+fmt(ds)+" a "+APTS[k].name+". Ara toca el dia de sortida.";drawAll();update();return}
-  if(ds<=pick.a){pick.a=ds;$("din").value=ds;drawAll();update();return}
-  $("dout").value=ds;$("fLead").textContent="Omple les dades de l'hoste i desa la reserva.";pick={apt:null,a:null};drawAll();update();$("nom").focus();
+  if(b&&(pick.apt!==k||!pick.a)){pick={apt:null,a:null,b:null};loadBooking(b);return}
+  if(pick.apt!==k||!pick.a||pick.b)pick={apt:k,a:ds,b:null};
+  else if(ds<=pick.a)pick.a=ds;
+  else pick.b=ds;
+  drawAll();
+}
+function goPick(){
+  const{apt,a,b}=pick;if(!apt||!a||!b)return;
+  clearForm(false);$("apt").value=apt;$("din").value=a;$("dout").value=b;
+  $("fTitle").textContent="Nova reserva · "+APTS[apt].name;$("fLead").textContent="Del "+fmt(a)+" al "+fmt(b)+" ("+nights(a,b)+" nits). Omple les dades de l'hoste i desa la reserva.";
+  drawAll();update();$("form").scrollIntoView({behavior:"smooth",block:"start"});setTimeout(()=>$("nom").focus({preventScroll:true}),400);
 }
 
 const F=["apt","hostes","din","dout","nom","doc","pais","adreca","email","tel","total"];
 function readForm(){const o={};F.forEach(f=>o[f==="din"?"in":f==="dout"?"out":f]=$(f).value.trim());o.hostes=Number(o.hostes)||1;o.total=Number(o.total)||0;o.ivaInclos=$("incl").checked;return o}
 function loadBooking(b){
-  editing=b.id;pick={apt:null,a:null};
+  editing=b.id;pick={apt:null,a:null,b:null};
   $("apt").value=b.apt;$("hostes").value=b.hostes;$("din").value=b.in;$("dout").value=b.out;
   ["nom","doc","pais","adreca","email","tel"].forEach(f=>$(f).value=b[f]||"");$("total").value=b.total;$("incl").checked=b.ivaInclos!==false;
   $("fTitle").textContent="Reserva de "+(b.nom||"hoste");$("fLead").textContent=APTS[b.apt].name+" · "+fmt(b.in)+" – "+fmt(b.out)+(b.factura?" · factura "+b.factura:"");
@@ -291,7 +309,7 @@ function loadBooking(b){
   $("form").scrollIntoView({behavior:"smooth",block:"start"});
 }
 function clearForm(redraw=true){
-  editing=null;pick={apt:null,a:null};$("form").reset();$("incl").checked=true;$("pais").value="Espanya";$("hostes").value=2;
+  editing=null;pick={apt:null,a:null,b:null};$("form").reset();$("incl").checked=true;$("pais").value="Espanya";$("hostes").value=2;
   $("fTitle").textContent="Nova reserva";$("fLead").textContent="Toca el dia d'entrada i després el de sortida en el calendari d'una casa.";$("del").hidden=true;$("fMsg").textContent="";
   if(redraw){drawAll();update()}
 }
