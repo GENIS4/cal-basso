@@ -580,6 +580,8 @@ async function loadAll(){
 
 async function enter(sb,s){
   if(me)return;
+  const{data:ok,error:ae}=await sb.rpc("es_autoritzat");
+  if(!(ok===true||(ae&&ae.code==="PGRST202"))){$("gateMsg").textContent="Aquest correu no té accés a la web.";await sb.auth.signOut();return}
   me=(s.user.email||"").toLowerCase();db=sb;$("gate").hidden=true;$("app").hidden=false;$("logout").hidden=false;
   await loadAll();
   sb.channel("canvis").on("postgres_changes",{event:"*",schema:"public"},()=>{clearTimeout(window._rt);window._rt=setTimeout(loadAll,400)}).subscribe();
@@ -588,7 +590,7 @@ async function enter(sb,s){
   if(!window.supabase){$("gateMsg").textContent="No s'ha pogut connectar. Comprova la connexió a internet i torna a carregar la pàgina.";return}
   const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
   $("logout").onclick=async()=>{await sb.auth.signOut();location.reload()};
-  sb.auth.onAuthStateChange(ev=>{if(ev==="SIGNED_OUT"){$("app").hidden=true;location.reload()}});
+  sb.auth.onAuthStateChange(ev=>{if(ev==="SIGNED_OUT"&&me){$("app").hidden=true;location.reload()}});
   $("gateForm").addEventListener("submit",async e=>{e.preventDefault();const email=$("gateEmail").value.trim().toLowerCase();$("gateMsg").textContent="Entrant…";$("gateBtn").disabled=true;const{error}=await sb.auth.signInWithPassword({email,password:$("gatePass").value});$("gateBtn").disabled=false;$("gateMsg").textContent=error?(/invalid/i.test(error.message)?"El correu o la contrasenya no són correctes.":"No s'ha pogut entrar ("+error.message+")."):""});
   sb.auth.onAuthStateChange((ev,s)=>{if(s&&(ev==="SIGNED_IN"||ev==="INITIAL_SESSION"))enter(sb,s)});
   const{data:{session}}=await sb.auth.getSession();
