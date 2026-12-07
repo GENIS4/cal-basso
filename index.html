@@ -135,6 +135,7 @@ summary{cursor:pointer;font:700 20px Fraunces,Georgia,serif}
   </form>
 </div>
 
+<div id="app" hidden>
 <section class="hero pad">
   <div class="inner">
     <div class="top">
@@ -218,6 +219,7 @@ summary{cursor:pointer;font:700 20px Fraunces,Georgia,serif}
 
   </div>
 </main>
+</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
@@ -578,7 +580,7 @@ async function loadAll(){
 
 async function enter(sb,s){
   if(me)return;
-  me=(s.user.email||"").toLowerCase();db=sb;$("gate").hidden=true;$("logout").hidden=false;
+  me=(s.user.email||"").toLowerCase();db=sb;$("gate").hidden=true;$("app").hidden=false;$("logout").hidden=false;
   await loadAll();
   sb.channel("canvis").on("postgres_changes",{event:"*",schema:"public"},()=>{clearTimeout(window._rt);window._rt=setTimeout(loadAll,400)}).subscribe();
 }
@@ -586,6 +588,7 @@ async function enter(sb,s){
   if(!window.supabase){$("gateMsg").textContent="No s'ha pogut connectar. Comprova la connexió a internet i torna a carregar la pàgina.";return}
   const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
   $("logout").onclick=async()=>{await sb.auth.signOut();location.reload()};
+  sb.auth.onAuthStateChange(ev=>{if(ev==="SIGNED_OUT"){$("app").hidden=true;location.reload()}});
   $("gateForm").addEventListener("submit",async e=>{e.preventDefault();const email=$("gateEmail").value.trim().toLowerCase();$("gateMsg").textContent="Entrant…";$("gateBtn").disabled=true;const{error}=await sb.auth.signInWithPassword({email,password:$("gatePass").value});$("gateBtn").disabled=false;$("gateMsg").textContent=error?(/invalid/i.test(error.message)?"El correu o la contrasenya no són correctes.":"No s'ha pogut entrar ("+error.message+")."):""});
   sb.auth.onAuthStateChange((ev,s)=>{if(s&&(ev==="SIGNED_IN"||ev==="INITIAL_SESSION"))enter(sb,s)});
   const{data:{session}}=await sb.auth.getSession();
