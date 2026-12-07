@@ -176,6 +176,7 @@ summary{cursor:pointer;font:700 20px Fraunces,Georgia,serif}
           <input type="file" id="photoFile" accept="image/*" multiple hidden>
           <button class="btn del" type="button" id="del" hidden>Esborrar</button>
         </div>
+        <div class="warn" id="lockNote" hidden>Aquesta reserva ja té la factura emesa i no es pot modificar. Si cal canviar-hi alguna cosa, fes una reserva nova amb una factura nova (o una factura rectificativa amb la gestoria).</div>
         <div class="msg" id="fMsg" role="status"></div>
       </form>
 
@@ -287,13 +288,14 @@ function drawCal(k){
   const bar=$("p-"+k);
   if(pick.apt!==k||!pick.a){bar.hidden=true;bar.innerHTML="";}
   else if(!pick.b){bar.hidden=false;bar.innerHTML=`<span>Entrada el <b>${fmt(pick.a)}</b>. Ara toca el dia de sortida.</span><button class="btn" type="button" data-act="cancel">Cancel·lar</button>`}
-  else{const cl=bookings.find(x=>x.apt===k&&pick.a<x.out&&pick.b>x.in);bar.hidden=false;bar.innerHTML=`<span>Del <b>${fmt(pick.a)}</b> al <b>${fmt(pick.b)}</b> · ${nights(pick.a,pick.b)} nits</span><span style="display:flex;gap:8px"><button class="btn" type="button" data-act="cancel">Cancel·lar</button><button class="btn pri" type="button" data-act="go"${cl?" disabled":""}>Continuar</button></span>${cl?`<span class="warnx">Aquestes dates se solapen amb la reserva de ${esc(cl.nom)} (${fmt(cl.in)} – ${fmt(cl.out)}).</span>`:""}`}
+  else{const cl=bookings.find(x=>x.apt===k&&x.id!==editing&&pick.a<x.out&&pick.b>x.in);bar.hidden=false;bar.innerHTML=`<span>Del <b>${fmt(pick.a)}</b> al <b>${fmt(pick.b)}</b> · ${nights(pick.a,pick.b)} nits</span><span style="display:flex;gap:8px"><button class="btn" type="button" data-act="cancel">Cancel·lar</button><button class="btn pri" type="button" data-act="go"${cl?" disabled":""}>Continuar</button></span>${cl?`<span class="warnx">Aquestes dates se solapen amb la reserva de ${esc(cl.nom)} (${fmt(cl.in)} – ${fmt(cl.out)}).</span>`:""}`}
 }
 const drawAll=()=>{for(const k in APTS)drawCal(k)};
 
 function dayClick(k,ds){
   const b=bookingOn(k,ds);
-  if(b&&(pick.apt!==k||!pick.a)){pick={apt:null,a:null,b:null};loadBooking(b);return}
+  const own=b&&editing&&b.id===editing&&!b.factura;
+  if(b&&!own&&(pick.apt!==k||!pick.a)){pick={apt:null,a:null,b:null};loadBooking(b);return}
   if(pick.apt!==k||!pick.a||pick.b)pick={apt:k,a:ds,b:null};
   else if(ds<=pick.a)pick.a=ds;
   else pick.b=ds;
@@ -301,6 +303,10 @@ function dayClick(k,ds){
 }
 function goPick(){
   const{apt,a,b}=pick;if(!apt||!a||!b)return;
+  const eb=editing&&bookings.find(x=>x.id===editing);
+  if(eb&&!eb.factura){pick={apt:null,a:null,b:null};$("apt").value=apt;$("din").value=a;$("dout").value=b;
+    $("fLead").textContent="Dates canviades: del "+fmt(a)+" al "+fmt(b)+" ("+nights(a,b)+" nits) a "+APTS[apt].name+". Prem «Desar reserva» per guardar el canvi.";
+    drawAll();update();$("form").scrollIntoView({behavior:"smooth",block:"start"});return}
   clearForm(false);$("apt").value=apt;$("din").value=a;$("dout").value=b;
   $("fTitle").textContent="Nova reserva · "+APTS[apt].name;$("fLead").textContent="Del "+fmt(a)+" al "+fmt(b)+" ("+nights(a,b)+" nits). Omple les dades de l'hoste i desa la reserva.";
   drawAll();update();$("form").scrollIntoView({behavior:"smooth",block:"start"});setTimeout(()=>$("nom").focus({preventScroll:true}),400);
@@ -313,10 +319,19 @@ function loadBooking(b){
   $("apt").value=b.apt;$("hostes").value=b.hostes;$("din").value=b.in;$("dout").value=b.out;
   ["nom","doc","pais","adreca","email","tel"].forEach(f=>$(f).value=b[f]||"");$("total").value=b.total;$("incl").checked=true;
   $("fTitle").textContent="Reserva de "+(b.nom||"hoste");$("fLead").textContent=APTS[b.apt].name+" · "+fmt(b.in)+" – "+fmt(b.out)+(b.factura?" · factura "+b.factura:"");
-  $("del").hidden=false;$("fMsg").textContent="";drawAll();update();
+  $("del").hidden=false;$("fMsg").textContent="";setLocked(!!b.factura);
+  if(!b.factura)$("fLead").textContent+=" · Pots canviar qualsevol dada, també les dates marcant-les al calendari, i després prem «Desar reserva».";
+  drawAll();update();
   $("form").scrollIntoView({behavior:"smooth",block:"start"});
 }
+// Amb factura emesa la reserva queda bloquejada (només es pot baixar una còpia de la factura)
+function setLocked(on){
+  document.querySelectorAll("#form input,#form select").forEach(x=>x.disabled=on);
+  ["save","del","photo"].forEach(id=>$(id).disabled=on);
+  $("lockNote").hidden=!on;
+}
 function clearForm(redraw=true){
+  setLocked(false);
   pendingDni=[];if($("dniInfo"))$("dniInfo").textContent="Tria la foto de davant i la del darrere. S'omplen les dades soles i la foto es guarda a Drive en desar la reserva.";
   editing=null;pick={apt:null,a:null,b:null};$("form").reset();$("incl").checked=true;$("pais").value="Espanya";$("hostes").value=2;
   $("fTitle").textContent="Nova reserva";$("fLead").textContent="Toca el dia d'entrada i després el de sortida en el calendari d'una casa.";$("del").hidden=true;$("fMsg").textContent="";
@@ -404,7 +419,7 @@ async function makeInvoice(){
   try{
     if(!b.factura){
       const{data:num,error}=await db.rpc("emet_factura",{p_id:b.id,p_data:today});if(error)throw error;
-      b.factura=num;b.dataFactura=today;drawAll();renderRows();renderQ();
+      b.factura=num;b.dataFactura=today;setLocked(true);drawAll();renderRows();renderQ();
     }
     const blob=buildPdf(b);
     if(!dl){$("iMsg").textContent="Factura "+b.factura+" emesa, però aquesta vista no permet baixar fitxers. Obre la pàgina al navegador o a l'app d'escriptori.";}
