@@ -241,8 +241,8 @@ const today=iso(new Date());
 // ====== CONNEXIÓ: enganxa aquí les dades del teu projecte de Supabase (Settings > API) ======
 const SUPABASE_URL="https://ynhuveowcqwzwylxoehp.supabase.co";
 const SUPABASE_KEY="sb_publishable__BVv1XKB4orQQghaFZ2I-A_CYOfWVOO";
-// Enllaç de l'script de Google Drive (calbasso@arbecarural.com). Buit = no es desa a Drive.
-const DRIVE_URL="";
+// Enllaç de l'script de Google Drive (calbasso@arbecarural.cat). Buit = no es desa a Drive.
+const DRIVE_URL="https://script.google.com/macros/s/AKfycbyk03c6hDvqJBLNmL2WZoRSrn3XuDLAShwS14MMulOF8GfXvKU8es3kYfd5R371C2yhkg/exec";
 // ============================================================================================
 const dl={save:async({filename,data})=>{const b=data instanceof Blob?data:new Blob([data],{type:"text/csv;charset=utf-8"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);return{status:"saved"}}};
 const toRow=o=>({apt:o.apt,entrada:o.in,sortida:o.out,nom:o.nom,doc:o.doc,pais:o.pais,adreca:o.adreca,email:o.email,tel:o.tel,hostes:o.hostes,total:o.total,iva_inclos:o.ivaInclos});

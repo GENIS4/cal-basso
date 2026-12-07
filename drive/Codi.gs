@@ -1,5 +1,5 @@
 // Cal Bassó · Desar factures i DNIs a Google Drive
-// Enganxa aquest codi a script.google.com amb el compte calbasso@arbecarural.com.
+// Enganxa aquest codi a script.google.com amb el compte calbasso@arbecarural.cat.
 // Només accepta fitxers de persones que han entrat a la web amb un correu autoritzat.
 
 const SUPABASE_URL = 'https://ynhuveowcqwzwylxoehp.supabase.co';
