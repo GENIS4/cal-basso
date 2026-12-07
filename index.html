@@ -169,8 +169,8 @@ summary{cursor:pointer;font:700 20px Fraunces,Georgia,serif}
         <div class="btns">
           <button class="btn pri" type="submit" id="save">Desar reserva</button>
           <button class="btn" type="button" id="clear">Netejar</button>
-          <button class="btn" type="button" id="photo">Pujar foto del DNI</button>
-          <input type="file" id="photoFile" accept="image/*" hidden>
+          <button class="btn" type="button" id="photo">Pujar fotos del DNI</button>
+          <input type="file" id="photoFile" accept="image/*" multiple hidden>
           <button class="btn del" type="button" id="del" hidden>Esborrar</button>
         </div>
         <div class="msg" id="fMsg" role="status"></div>
@@ -505,22 +505,59 @@ function parseMRZ(text){
   return null;
 }
 function prepImage(file){return new Promise((ok,ko)=>{const img=new Image();img.onload=()=>{const W=Math.min(2000,Math.max(1400,img.width)),k=W/img.width,c=document.createElement("canvas");c.width=W;c.height=Math.round(img.height*k);const g=c.getContext("2d");g.filter="grayscale(1) contrast(1.4)";g.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);ok(c)};img.onerror=ko;img.src=URL.createObjectURL(file)})}
-$("photo").addEventListener("click",()=>$("photoFile").click());
+// Accents i Ñ: la zona MRZ no en porta, així que es busquen les mateixes paraules al text imprès de la targeta
+const plain=w=>w.normalize("NFD").replace(/[̀-ͯ]/g,"").toUpperCase();
+const title=w=>w.toLowerCase().replace(/(^|[\s\-'’])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase()).replace(/\b(De|Del|La|Las|Los|Y)\b/g,x=>x.toLowerCase()).replace(/^./,c=>c.toUpperCase());
+function accentMap(text){const m={};(text.match(/[\p{L}]+/gu)||[]).forEach(t=>{if(t.length<2)return;const k=plain(t);if(!m[k]||/[^\x00-\x7F]/.test(t))m[k]=t});return m}
+const fixName=(n,m)=>n.split(" ").map(w=>{const t=m[w.toUpperCase()];return t&&/[^\x00-\x7F]/.test(t)?title(t):w}).join(" ");
+function findAddress(text){
+  const L=text.split(/\n/).map(l=>l.replace(/[|_~=*]/g," ").replace(/\s+/g," ").trim()).filter(Boolean);
+  const i=L.findIndex(l=>/DOMICI|OMICILI|DOMIC[I1L]/i.test(plain(l)));if(i<0)return"";
+  const out=[];
+  for(let j=i+1;j<L.length&&out.length<3;j++){const l=L[j],u=plain(l);
+    if(/LUGAR|NACIM|HIJO|EQUIPO|IDESP|<</.test(u))break;
+    if(l.replace(/[^\p{L}\d]/gu,"").length<3)continue;
+    out.push(title(l.replace(/^[^\p{L}\d]+|[^\p{L}\d.)]+$/gu,"")));}
+  // a vegades l'adreça va a la mateixa línia que l'etiqueta
+  if(!out.length){const rest=L[i].replace(/.*DOMICILIO[:\s]*/i,"");if(rest.length>3)out.push(title(rest))}
+  return out.join(", ");
+}
+let ocr=null;
+function getOcr(){
+  if(!ocr)ocr=(async()=>{if(!window.Tesseract)await loadScript("https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js");return Tesseract.createWorker("spa")})().catch(e=>{ocr=null;throw e});
+  return ocr;
+}
+async function readPhoto(w,file){
+  const canvas=await prepImage(file);
+  await w.setParameters({tessedit_char_whitelist:""});
+  const full=(await w.recognize(canvas)).data.text||"";
+  await w.setParameters({tessedit_char_whitelist:"ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<"});
+  const mrz=(await w.recognize(canvas)).data.text||"";
+  return{full,mrz};
+}
+$("photo").addEventListener("click",()=>{getOcr().catch(()=>{});$("photoFile").click()});
 $("photoFile").addEventListener("change",async e=>{
-  const f=e.target.files[0];e.target.value="";if(!f)return;
-  const btn=$("photo");btn.disabled=true;$("fMsg").textContent="Llegint la foto… (la primera vegada pot trigar uns 20 segons)";
+  const files=[...e.target.files].slice(0,3);e.target.value="";if(!files.length)return;
+  const btn=$("photo");btn.disabled=true;$("fMsg").textContent="Llegint "+(files.length>1?"les fotos":"la foto")+"…";
   try{
-    if(!window.Tesseract)await loadScript("https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js");
-    const canvas=await prepImage(f);
-    const w=await Tesseract.createWorker("eng");
-    await w.setParameters({tessedit_char_whitelist:"ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<"});
-    const{data}=await w.recognize(canvas);await w.terminate();
-    const r=parseMRZ(data.text||"");
-    if(!r||!r.nom){$("fMsg").textContent="No he pogut llegir el document. Fes la foto de la cara del DNI que té les 3 línies amb els signes <<<, o de la pàgina de la foto del passaport, ben enfocada i sense reflexos.";}
-    else{$("nom").value=r.nom;$("doc").value=r.doc;if(r.pais)$("pais").value=PAIS[r.pais]||r.pais;update();$("fMsg").textContent="Dades llegides del "+r.tipus+". Revisa que el nom i el número siguin correctes abans de desar.";}
+    const w=await getOcr();let full="",mrz="";
+    for(const f of files){const r=await readPhoto(w,f);full+="\n"+r.full;mrz+="\n"+r.mrz}
+    const r=parseMRZ(mrz)||parseMRZ(full);const adr=findAddress(full);
+    if(!r&&!adr){$("fMsg").textContent="No he pogut llegir el document. Fes la foto de la cara del DNI amb les línies <<< (i, si vols, la de davant), o de la pàgina de la foto del passaport, ben enfocada i sense reflexos.";}
+    else{
+      const got=[];
+      if(r&&r.nom){$("nom").value=fixName(r.nom,accentMap(full));got.push("el nom")}
+      if(r&&r.doc){$("doc").value=r.doc;got.push("el document")}
+      if(r&&r.pais){$("pais").value=PAIS[r.pais]||r.pais;got.push("el país")}
+      if(adr){$("adreca").value=adr;got.push("l'adreça")}
+      update();
+      $("fMsg").textContent="He omplert "+got.join(", ").replace(/, ([^,]*)$/," i $1")+". Revisa-ho abans de desar."+(adr?"":" L'adreça no surt en aquest document: escriu-la tu.");
+    }
   }catch(err){$("fMsg").textContent="No s'ha pogut llegir la foto. Comprova la connexió i torna-ho a provar.";}
   btn.disabled=false;
 });
+// Prepara el lector en segon pla quan s'obre una reserva nova, perquè la foto es llegeixi més de pressa
+document.addEventListener("click",e=>{if(e.target.closest("[data-act=go],#form"))setTimeout(()=>getOcr().catch(()=>{}),300)},{once:false,passive:true});
 $("del").addEventListener("click",remove);
 $("pdf").addEventListener("click",makeInvoice);
 ["din","dout","apt"].forEach(id=>$(id).addEventListener("change",drawAll));
