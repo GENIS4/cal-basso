@@ -1,4 +1,4 @@
-// Cal Bassó · Desar factures i DNIs a Google Drive
+// Cal Bassó · Desar factures i justificants de despeses a Google Drive (les fotos dels DNI no es guarden mai)
 // Enganxa aquest codi a script.google.com amb el compte calbasso@arbecarural.cat.
 // Només accepta fitxers de persones que han entrat a la web amb un correu autoritzat.
 // També fa una còpia de seguretat de totes les dades cada nit a la carpeta «Còpies de seguretat».
