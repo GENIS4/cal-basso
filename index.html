@@ -49,6 +49,20 @@ h1{font:700 clamp(34px,5vw,50px)/1.05 Fraunces,Georgia,serif;letter-spacing:-.02
 .d.rng{background:#f3d58f;color:var(--ink);font-weight:600;border-radius:0}
 .dnibox{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;background:var(--oliveS);border:2px dashed var(--olive);border-radius:12px;padding:12px 14px;margin:0 0 16px}
 .dnibox span{font-size:14px;color:var(--mute);flex:1 1 16em}
+.reg{margin-top:28px}.reg h4{font:700 18px Fraunces,Georgia,serif;margin:14px 0 8px}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.trav{border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:16px;background:var(--wall)}
+.trav .th{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.trav .th b{font:700 18px Fraunces,Georgia,serif}
+.trav .sub2{grid-column:1/-1;font-weight:700;font-size:14px;color:var(--olive);margin-top:6px}
+.modal{position:fixed;inset:0;z-index:60;background:rgba(20,22,15,.55);display:grid;place-items:start center;overflow:auto;padding:24px 12px}
+.modal .card{max-width:760px;width:100%}
+.frow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.frow span:first-child{color:var(--mute);font-size:14px;flex:0 0 42%}
+.frow b{flex:1;font-weight:600;word-break:break-word}
+.frow button{padding:6px 12px;min-height:34px;font-size:14px}
+.fsec{font:700 18px Fraunces,Georgia,serif;margin:16px 0 4px}
+@media(max-width:860px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .pickbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;background:var(--oliveS);border-radius:10px;padding:10px 12px;margin-top:10px;font-size:15px}
 .pickbar b{font-weight:700}
 .pickbar .warnx{color:var(--red);font-size:14px;flex-basis:100%}
@@ -161,6 +175,7 @@ summary{cursor:pointer;font:700 20px Fraunces,Georgia,serif}
         <div class="grid">
           <div><label for="apt">Apartament</label><select id="apt"><option value="pitxo">Cal Pitxo</option><option value="miquel">Cal Miquel</option></select></div>
           <div><label for="hostes">Nombre d'hostes</label><input id="hostes" type="number" min="1" value="2"></div>
+          <div><label for="menors">Menors de 16 anys (no paguen l'impost turístic)</label><input id="menors" type="number" min="0" value="0"></div>
           <div><label for="din">Entrada</label><input id="din" type="date" required></div>
           <div><label for="dout">Sortida</label><input id="dout" type="date" required></div>
           <div class="full"><label for="nom">Nom i cognoms del client</label><input id="nom" required></div>
@@ -192,6 +207,25 @@ summary{cursor:pointer;font:700 20px Fraunces,Georgia,serif}
         <p class="note">La factura es numera sola i en ordre (F2026-0001, F2026-0002…). Un cop emesa, el número queda fixat a la reserva i tornar a prémer el botó en baixa una còpia.</p>
       </div>
     </div>
+
+    <section class="card reg" id="regCard">
+      <div class="qhead" style="margin-bottom:8px"><div><h3>Registre de viatgers</h3><p class="lead" style="margin:0">Les dades de la fitxa dels Mossos, en el mateix ordre. Omple-les amb la foto del DNI de cada viatger i després prem «Fitxa per copiar».</p></div>
+        <div class="btns" style="margin:0"><button class="btn roofb" type="button" id="fitxaBtn">📋 Fitxa per copiar</button></div></div>
+      <h4>Dades del contracte</h4>
+      <div class="grid g4">
+        <div><label for="rgNum">Número de contracte</label><input class="rg" id="rgNum" type="number" min="1"></div>
+        <div><label for="rgData">Data formalització contracte</label><input class="rg" id="rgData" type="date"></div>
+        <div><label for="rgHin">Hora d'entrada</label><input class="rg" id="rgHin" type="time" value="16:00"></div>
+        <div><label for="rgHout">Hora de sortida</label><input class="rg" id="rgHout" type="time" value="11:00"></div>
+        <div><label for="rgPag">Tipus de pagament</label><select class="rg" id="rgPag"><option value="">Tria…</option><option>Efectiu</option><option>Targeta de crèdit</option><option>Plataforma de pagament</option><option>Transferència</option><option>Pagament per mòbil</option><option>Targeta regal</option><option>Altres</option></select></div>
+        <div><label for="rgHab">Nombre d'habitacions</label><input class="rg" id="rgHab" type="number" min="0"></div>
+        <div style="align-self:end"><label class="chk"><input class="rg" id="rgNet" type="checkbox"> L'establiment disposa d'internet</label></div>
+      </div>
+      <div id="travs"></div>
+      <div class="btns"><button class="btn" type="button" id="addTrav">+ Afegir viatger</button><button class="btn pri" type="button" id="saveTrav">Desar viatgers</button><input type="file" id="travFile" accept="image/*" multiple hidden></div>
+      <div class="msg" id="rgMsg" role="status"></div>
+    </section>
+    <div class="modal" id="fitxa" hidden><div class="card"><div class="qhead"><h3>Fitxa per al registre de viatgers</h3><button class="btn" type="button" id="fitxaClose">Tancar</button></div><p class="lead">Prem «Copiar» al costat de cada dada i enganxa-la a la casella del portal dels Mossos, en el mateix ordre.</p><div id="fitxaBody"></div></div></div>
 
     <div class="list">
       <h3>Reserves</h3>
@@ -253,8 +287,9 @@ const TAXA_MAX_NITS=7; // l'impost turístic de Catalunya es paga fins a 7 nits 
 const DRIVE_URL="https://script.google.com/macros/s/AKfycbyk03c6hDvqJBLNmL2WZoRSrn3XuDLAShwS14MMulOF8GfXvKU8es3kYfd5R371C2yhkg/exec";
 // ============================================================================================
 const dl={save:async({filename,data})=>{const b=data instanceof Blob?data:new Blob([data],{type:"text/csv;charset=utf-8"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);return{status:"saved"}}};
-const toRow=o=>({apt:o.apt,entrada:o.in,sortida:o.out,nom:o.nom,doc:o.doc,pais:o.pais,adreca:o.adreca,email:o.email,tel:o.tel,hostes:o.hostes,total:o.total,iva_inclos:o.ivaInclos,taxa_pn:Number(cfg.taxa)||0});
-const fromRow=r=>({id:r.id,apt:r.apt,in:r.entrada,out:r.sortida,nom:r.nom||"",doc:r.doc||"",pais:r.pais||"",adreca:r.adreca||"",email:r.email||"",tel:r.tel||"",hostes:r.hostes||1,total:Number(r.total)||0,ivaInclos:true,factura:r.factura,dataFactura:r.data_factura,taxaPn:Number(r.taxa_pn)||0});
+const toRow=o=>({apt:o.apt,entrada:o.in,sortida:o.out,nom:o.nom,doc:o.doc,pais:o.pais,adreca:o.adreca,email:o.email,tel:o.tel,hostes:o.hostes,menors:o.menors||0,total:o.total,iva_inclos:o.ivaInclos,taxa_pn:Number(cfg.taxa)||0});
+const fromRowReg=r=>({contracte:r.contracte||null,dataContracte:r.data_contracte||null,horaIn:r.hora_in||null,horaOut:r.hora_out||null,pagament:r.pagament||null,habitacions:r.habitacions||null,internet:!!r.internet});
+const fromRow=r=>({...fromRowReg(r),id:r.id,apt:r.apt,in:r.entrada,out:r.sortida,nom:r.nom||"",doc:r.doc||"",pais:r.pais||"",adreca:r.adreca||"",email:r.email||"",tel:r.tel||"",hostes:r.hostes||1,menors:r.menors||0,total:Number(r.total)||0,ivaInclos:true,factura:r.factura,dataFactura:r.data_factura,taxaPn:Number(r.taxa_pn)||0});
 let me=null;
 let db=null,bookings=[],cfg={},editing=null,pick={apt:null,a:null,b:null};
 const view={pitxo:new Date(),miquel:new Date()};
@@ -319,14 +354,14 @@ function goPick(){
   drawAll();update();$("form").scrollIntoView({behavior:"smooth",block:"start"});setTimeout(()=>$("nom").focus({preventScroll:true}),400);
 }
 
-const F=["apt","hostes","din","dout","nom","doc","pais","adreca","email","tel","total"];
-function readForm(){const o={};F.forEach(f=>o[f==="din"?"in":f==="dout"?"out":f]=$(f).value.trim());o.hostes=Number(o.hostes)||1;o.total=Number(o.total)||0;o.ivaInclos=true;return o}
+const F=["apt","hostes","menors","din","dout","nom","doc","pais","adreca","email","tel","total"];
+function readForm(){const o={};F.forEach(f=>o[f==="din"?"in":f==="dout"?"out":f]=$(f).value.trim());o.hostes=Number(o.hostes)||1;o.menors=Math.max(0,Math.min(o.hostes,Number(o.menors)||0));o.total=Number(o.total)||0;o.ivaInclos=true;return o}
 function loadBooking(b){
   editing=b.id;pick={apt:null,a:null,b:null};
-  $("apt").value=b.apt;$("hostes").value=b.hostes;$("din").value=b.in;$("dout").value=b.out;
+  $("apt").value=b.apt;$("hostes").value=b.hostes;$("menors").value=b.menors||0;$("din").value=b.in;$("dout").value=b.out;
   ["nom","doc","pais","adreca","email","tel"].forEach(f=>$(f).value=b[f]||"");$("total").value=b.total;$("incl").checked=true;
   $("fTitle").textContent="Reserva de "+(b.nom||"hoste");$("fLead").textContent=APTS[b.apt].name+" · "+fmt(b.in)+" – "+fmt(b.out)+(b.factura?" · factura "+b.factura:"");
-  $("del").hidden=false;$("fMsg").textContent="";setLocked(!!b.factura);
+  $("del").hidden=false;$("fMsg").textContent="";$("rgMsg").textContent="";setLocked(!!b.factura);regFill(b);loadTravs(b.id);
   if(!b.factura)$("fLead").textContent+=" · Pots canviar qualsevol dada, també les dates marcant-les al calendari, i després prem «Desar reserva».";
   drawAll();update();
   $("form").scrollIntoView({behavior:"smooth",block:"start"});
@@ -338,9 +373,9 @@ function setLocked(on){
   $("lockNote").hidden=!on;
 }
 function clearForm(redraw=true){
-  setLocked(false);
+  setLocked(false);travs=[];if($("travs")){renderTravs();regFill(null);$("rgMsg").textContent=""}
   pendingDni=[];if($("dniInfo"))$("dniInfo").textContent="Tria la foto de davant i la del darrere. S'omplen les dades soles i la foto es guarda a Drive en desar la reserva.";
-  editing=null;pick={apt:null,a:null,b:null};$("form").reset();$("incl").checked=true;$("pais").value="Espanya";$("hostes").value=2;
+  editing=null;pick={apt:null,a:null,b:null};$("form").reset();$("incl").checked=true;$("pais").value="Espanya";$("hostes").value=2;$("menors").value=0;
   $("fTitle").textContent="Nova reserva";$("fLead").textContent="Toca el dia d'entrada i després el de sortida en el calendari d'una casa.";$("del").hidden=true;$("fMsg").textContent="";
   if(redraw){drawAll();update()}
 }
@@ -348,9 +383,9 @@ function clearForm(redraw=true){
 function calc(o){
   const n=nights(o.in,o.out),exempt=n>30,rate=exempt?0:0.10;
   const base=o.ivaInclos?o.total/(1+rate):o.total,quota=base*rate,total=base+quota;
-  const tRate=o.factura?(Number(o.taxaPn)||0):(Number(cfg.taxa)||0),tn=Math.max(0,Math.min(n,TAXA_MAX_NITS)),pn=(Number(o.hostes)||0)*tn,taxa=Math.round(pn*tRate*100)/100;
+  const tRate=o.factura?(Number(o.taxaPn)||0):(Number(cfg.taxa)||0),tn=Math.max(0,Math.min(n,TAXA_MAX_NITS)),pay=Math.max(0,(Number(o.hostes)||0)-(Number(o.menors)||0)),pn=pay*tn,taxa=Math.round(pn*tRate*100)/100;
   const r2=x=>Math.round(x*100)/100;
-  return{n,exempt,rate,base:r2(base),quota:r2(quota),total:r2(total),tRate,tn,pn,taxa,pagar:r2(r2(total)+taxa)};
+  return{n,exempt,rate,base:r2(base),quota:r2(quota),total:r2(total),tRate,tn,pay,pn,taxa,pagar:r2(r2(total)+taxa)};
 }
 function update(){
   const o=readForm(),c=calc(o);
@@ -373,11 +408,12 @@ async function save(e){
   try{
     const run=row=>editing?db.from("reserves").update(row).eq("id",editing).select().single():db.from("reserves").insert(row).select().single();
     let{data:r,error}=await run(toRow(o));
-    if(error&&(error.code==="PGRST204"||/taxa_pn/.test(error.message||""))){const row=toRow(o);delete row.taxa_pn;({data:r,error}=await run(row))}
+    if(error&&(error.code==="PGRST204"||/taxa_pn|contracte|hora_in/.test(error.message||""))){const row=toRow(o);delete row.taxa_pn;delete row.menors;({data:r,error}=await run(row))}
     if(error)throw error;const nb=fromRow(r);editing=nb.id;bookings=[...bookings.filter(b=>b.id!==nb.id),nb];
     $("fMsg").textContent||($("fMsg").textContent="Reserva desada.");if(!$("fMsg").textContent.startsWith("Atenció"))$("fMsg").textContent="Reserva desada.";
     $("del").hidden=false;drawAll();update();
-    if(pendingDni.length&&DRIVE_URL){const base=$("fMsg").textContent;$("fMsg").textContent=base+" Guardant el DNI a Drive…";try{const n=await saveDnis(nb);$("fMsg").textContent=base+" DNI guardat a Drive ("+n+" foto"+(n>1?"s":"")+").";}catch(e2){$("fMsg").textContent=base+" No s'ha pogut guardar el DNI a Drive: torna a prémer Desar per reintentar-ho.";}}
+    try{await saveTravs(nb.id);if(travs.length)$("fMsg").textContent+=" Viatgers desats."}catch(e5){$("rgMsg").textContent=/viatgers/.test(e5.message||"")||e5.code==="PGRST205"||e5.code==="42P01"?"Falta executar l'SQL dels viatgers a Supabase: els viatgers encara no s'han desat.":"No s'han pogut desar els viatgers."}
+    await saveDnisSafe(nb,$("fMsg"));
   }catch(err){$("fMsg").textContent="No s'ha pogut desar ("+(err.code||"error")+").";}
   $("save").disabled=false;
 }
@@ -412,7 +448,7 @@ function buildPdf(b){
   const cl=doc.splitTextToSize(concept,112);doc.text(cl,21,y);
   doc.text(eur(c.base),150,y,{align:"right"});doc.text(c.exempt?"Exempt":"10%",168,y,{align:"right"});doc.text(eur(c.total),189,y,{align:"right"});
   y+=cl.length*5.6+4;
-  if(c.taxa>0){const tc=doc.splitTextToSize(`Impost sobre les estades en establiments turístics: ${b.hostes} persones × ${c.tn} nits × ${eur(c.tRate)}.`,112);doc.text(tc,21,y);doc.text("—",150,y,{align:"right"});doc.text("No subj.",168,y,{align:"right"});doc.text(eur(c.taxa),189,y,{align:"right"});y+=tc.length*5.6+4}
+  if(c.taxa>0){const tc=doc.splitTextToSize(`Impost sobre les estades en establiments turístics: ${c.pay} persones × ${c.tn} nits × ${eur(c.tRate)}${b.menors?` (${b.menors} menor${b.menors>1?"s":""} de 16 anys exempt${b.menors>1?"s":""})`:""}.`,112);doc.text(tc,21,y);doc.text("—",150,y,{align:"right"});doc.text("No subj.",168,y,{align:"right"});doc.text(eur(c.taxa),189,y,{align:"right"});y+=tc.length*5.6+4}
   y+=2;doc.setDrawColor(217,220,203);doc.line(18,y,192,y);y+=10;
   const tl=(l,v,big)=>{doc.setFont("helvetica",big?"bold":"normal");doc.setFontSize(big?14:11);doc.text(l,140,y,{align:"right"});doc.text(v,189,y,{align:"right"});y+=big?9:7};
   tl("Base imposable",eur(c.base));tl(c.exempt?"IVA (exempt)":"IVA 10%",eur(c.quota));if(c.taxa>0)tl("Impost turístic",eur(c.taxa));
@@ -455,14 +491,80 @@ async function driveSave(carpetes,nom,blob){
   const j=await res.json();if(!j.ok)throw new Error(j.error||"drive");return j;
 }
 let pendingDni=[];
+async function saveDnisSafe(b,el){if(!pendingDni.length||!DRIVE_URL)return;const m=el.textContent;el.textContent=m+" Guardant el DNI a Drive…";try{const n=await saveDnis(b);el.textContent=m+" DNI guardat a Drive ("+n+" foto"+(n>1?"s":"")+").";}catch(_){el.textContent=m+" No s'ha pogut guardar el DNI a Drive: torna-ho a provar.";}}
 function photoJpeg(file){return new Promise((ok,ko)=>{const img=new Image();img.onload=()=>{const k=Math.min(1,1800/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);c.toBlob(b=>b?ok(b):ko(new Error("jpeg")),"image/jpeg",0.85)};img.onerror=ko;img.src=URL.createObjectURL(file)})}
 async function saveDnis(b){
   if(!pendingDni.length||!DRIVE_URL)return"";
-  const list=pendingDni;let n=0;
-  for(let i=0;i<list.length;i++){const nom=safeName(b.nom+(list.length>1?" ("+(i+1)+")":""))+".jpg";await driveSave([...monthPath(b.in),"DNIs"],nom,list[i]);n++}
+  const list=pendingDni;let n=0;const cnt={};
+  for(let i=0;i<list.length;i++){const it=list[i],t=it.t,who=t&&(t.nom||t.c1)?[t.nom,t.c1,t.c2].filter(Boolean).join(" "):b.nom;cnt[who]=(cnt[who]||0)+1;
+    const same=list.filter(x=>{const tt=x.t;return(tt&&(tt.nom||tt.c1)?[tt.nom,tt.c1,tt.c2].filter(Boolean).join(" "):b.nom)===who}).length;
+    const nom=safeName(who+(same>1?" ("+cnt[who]+")":""))+".jpg";await driveSave([...monthPath(b.in),"DNIs"],nom,it.blob);n++}
   pendingDni=[];$("dniInfo").textContent="Fotos del DNI guardades a Drive.";
   return n;
 }
+
+// ====== Registre de viatgers (fitxa dels Mossos) ======
+const TDOC=["DNI","NIE","Passaport","Altres documents"],SEXE=["Home","Dona","Altre"];
+const PARENT=["","Avi/àvia","Besavi/besàvia","Besnét/besnéta","Cunyat/cunyada","Cònjuge","Fill/filla","Germà/germana","Nét/néta","Pare o mare","Nebot/neboda","Sogre/sogra","Oncle/tia","Gendre o nora","Tutor/tutora","Altres"];
+const TF=[["sub","Dades identificatives"],["tdoc","Tipus document identificatiu","sel",TDOC],["doc","Document identificatiu"],["suport","Número suport document"],["dexp","Data expedició","date"],
+ ["sub","Dades personals"],["nom","Nom"],["c1","1r cognom"],["c2","2n cognom"],["sexe","Sexe","sel",["",...SEXE]],["naix","Data naixement","date"],["nac","País / Nacionalitat"],["email","Correu electrònic"],["par","Relació de parentesc entre els viatgers","sel",PARENT],["tel","Núm. de telèfon"],
+ ["sub","Adreça postal"],["adr","Adreça"],["pais","País"],["prov","Província"],["mun","Municipi"],["loc","Localitat"],["cp","Codi postal"]];
+let travs=[],travTarget=0;
+const newTrav=()=>({tdoc:"DNI",nac:"Espanya",pais:"Espanya"});
+function renderTravs(){
+  $("travs").innerHTML=travs.map((t,i)=>`<div class="trav" data-i="${i}"><div class="th"><b>Viatger ${i+1}${t.nom?" · "+esc(t.nom+" "+(t.c1||"")):""}</b><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn roofb" type="button" data-tact="dni">📷 DNI d'aquest viatger</button><button class="btn del" type="button" data-tact="rm">Treure</button></span></div><div class="grid g4">${TF.map(([f,l,ty,op])=>f==="sub"?`<div class="sub2">${l}</div>`:`<div${f==="adr"?' class="full"':""}><label>${l}</label>${ty==="sel"?`<select data-f="${f}">${op.map(o=>`<option${(t[f]||"")===o?" selected":""}>${o}</option>`).join("")}</select>`:`<input data-f="${f}" type="${ty||"text"}" value="${esc(t[f]||"")}">`}</div>`).join("")}</div></div>`).join("")||`<p class="empty">Encara no hi ha cap viatger. Prem «Pujar fotos del DNI» a la reserva o «+ Afegir viatger».</p>`;
+}
+$("travs").addEventListener("input",e=>{const x=e.target.closest("[data-f]");if(!x)return;const i=+x.closest(".trav").dataset.i;travs[i][x.dataset.f]=x.value});
+$("travs").addEventListener("change",e=>{const x=e.target.closest("[data-f]");if(!x)return;const i=+x.closest(".trav").dataset.i;travs[i][x.dataset.f]=x.value});
+$("travs").addEventListener("click",e=>{const b=e.target.closest("[data-tact]");if(!b)return;const i=+b.closest(".trav").dataset.i;
+  if(b.dataset.tact==="rm"){travs.splice(i,1);renderTravs();return}
+  travTarget=i;getOcr().catch(()=>{});$("travFile").click()});
+$("addTrav").addEventListener("click",()=>{travs.push(newTrav());syncHostes();renderTravs()});
+const syncHostes=()=>{if(travs.length>(Number($("hostes").value)||0)){$("hostes").value=travs.length;update()}};
+function regRead(){return{contracte:Number($("rgNum").value)||null,data_contracte:$("rgData").value||null,hora_in:$("rgHin").value||null,hora_out:$("rgHout").value||null,pagament:$("rgPag").value||null,habitacions:Number($("rgHab").value)||null,internet:$("rgNet").checked}}
+function regFill(b){
+  b=b||{};const yr=(b.dataContracte||today).slice(0,4);
+  $("rgNum").value=b.contracte||(Math.max(0,...bookings.filter(x=>(x.dataContracte||"").startsWith(yr)).map(x=>x.contracte||0))+1);
+  $("rgData").value=b.dataContracte||today;$("rgHin").value=b.horaIn||"16:00";$("rgHout").value=b.horaOut||"11:00";$("rgPag").value=b.pagament||"";$("rgHab").value=b.habitacions||"";$("rgNet").checked=!!b.internet;
+}
+const travToRow=(t,i,rid)=>({reserva:rid,ordre:i,tipus_doc:t.tdoc||null,doc:t.doc||null,suport:t.suport||null,data_exp:t.dexp||null,nom:t.nom||null,cognom1:t.c1||null,cognom2:t.c2||null,sexe:t.sexe||null,naixement:t.naix||null,nacionalitat:t.nac||null,email:t.email||null,parentiu:t.par||null,tel:t.tel||null,adreca:t.adr||null,pais:t.pais||null,provincia:t.prov||null,municipi:t.mun||null,localitat:t.loc||null,cp:t.cp||null});
+const travFromRow=r=>({tdoc:r.tipus_doc||"",doc:r.doc||"",suport:r.suport||"",dexp:r.data_exp||"",nom:r.nom||"",c1:r.cognom1||"",c2:r.cognom2||"",sexe:r.sexe||"",naix:r.naixement||"",nac:r.nacionalitat||"",email:r.email||"",par:r.parentiu||"",tel:r.tel||"",adr:r.adreca||"",pais:r.pais||"",prov:r.provincia||"",mun:r.municipi||"",loc:r.localitat||"",cp:r.cp||""});
+async function loadTravs(id){
+  travs=[];renderTravs();if(!db||!id)return;
+  const{data,error}=await db.from("viatgers").select("*").eq("reserva",id).order("ordre");
+  if(error){$("rgMsg").textContent=/viatgers/.test(error.message||"")||error.code==="PGRST205"?"Falta executar l'SQL dels viatgers a Supabase.":"";return}
+  if(editing===id){travs=(data||[]).map(travFromRow);renderTravs()}
+}
+async function saveTravs(id){
+  const{error:e1}=await db.from("reserves").update(regRead()).eq("id",id);
+  const{error:e2}=await db.from("viatgers").delete().eq("reserva",id);if(e2)throw e2;
+  if(travs.length){const{error:e3}=await db.from("viatgers").insert(travs.map((t,i)=>travToRow(t,i,id)));if(e3)throw e3}
+  const b=bookings.find(x=>x.id===id);if(b&&!e1)Object.assign(b,fromReg(regRead()));
+  return travs.length;
+}
+const fromReg=r=>({contracte:r.contracte,dataContracte:r.data_contracte,horaIn:r.hora_in,horaOut:r.hora_out,pagament:r.pagament,habitacions:r.habitacions,internet:r.internet});
+$("saveTrav").addEventListener("click",async()=>{
+  if(!editing){$("rgMsg").textContent="Primer desa la reserva (botó «Desar reserva»).";return}
+  $("rgMsg").textContent="Desant…";
+  try{const n=await saveTravs(editing);$("rgMsg").textContent=n+" viatger"+(n===1?"":"s")+" desat"+(n===1?"":"s")+".";
+    const b=bookings.find(x=>x.id===editing);if(b)await saveDnisSafe(b,$("rgMsg"));}
+  catch(err){$("rgMsg").textContent=/viatgers/.test(err.message||"")||err.code==="PGRST205"||err.code==="42P01"?"Falta executar l'SQL dels viatgers a Supabase.":"No s'han pogut desar els viatgers.";}
+});
+// Fitxa per copiar
+const dmy=d=>d?fmt(d):"";
+function fitxaRows(){
+  const o=readForm(),r=regRead(),rows=[["sec","Dades del contracte"],["Establiment assignat",APTS[o.apt].name],["Número de contracte",r.contracte],["Data formalització contracte",dmy(r.data_contracte)],["Data entrada",dmy(o.in)+(r.hora_in?" "+r.hora_in:"")],["Data sortida",dmy(o.out)+(r.hora_out?" "+r.hora_out:"")],["Nombre de viatgers",travs.length||o.hostes],["Tipus pagament",r.pagament],["Nombre d'habitacions",r.habitacions],["Disposa d'internet",r.internet?"Sí":"No"]];
+  travs.forEach((t,i)=>{rows.push(["sec","Viatger "+(i+1)]);TF.forEach(([f,l,ty])=>{if(f==="sub")return;rows.push([l,ty==="date"?dmy(t[f]):t[f]])})});
+  return rows;
+}
+$("fitxaBtn").addEventListener("click",()=>{
+  $("fitxaBody").innerHTML=fitxaRows().map(([l,v])=>l==="sec"?`<div class="fsec">${esc(v)}</div>`:`<div class="frow"><span>${esc(l)}</span><b>${esc(v??"")||"—"}</b>${v!==undefined&&v!==null&&v!==""?`<button class="btn" type="button" data-copy="${esc(v)}">Copiar</button>`:""}</div>`).join("");
+  $("fitxa").hidden=false;
+});
+$("fitxaClose").addEventListener("click",()=>$("fitxa").hidden=true);
+$("fitxa").addEventListener("click",async e=>{if(e.target===$("fitxa")){$("fitxa").hidden=true;return}const b=e.target.closest("[data-copy]");if(!b)return;
+  const v=b.dataset.copy;try{await navigator.clipboard.writeText(v)}catch(_){const ta=document.createElement("textarea");ta.value=v;document.body.appendChild(ta);ta.select();document.execCommand("copy");ta.remove()}
+  b.textContent="Copiat ✓";setTimeout(()=>b.textContent="Copiar",1500)});
 
 function renderRows(){
   const list=[...bookings].sort((a,b)=>b.in.localeCompare(a.in));
@@ -567,6 +669,9 @@ const cdVal=c=>c==="<"?0:/\d/.test(c)?+c:c.charCodeAt(0)-55;
 const cdOk=(f,c)=>!!c&&/\d/.test(c)&&[...f].reduce((s,ch,i)=>s+cdVal(ch)*[7,3,1][i%3],0)%10===+c;
 const nifOk=n=>{const x=n.replace(/^X/,"0").replace(/^Y/,"1").replace(/^Z/,"2");return"TRWAGMYFPDXBNJZSQVHLCKE"[+x.slice(0,8)%23]===x[8]};
 const pad30=l=>l.padEnd(30,"<");
+const yymmdd=(x,fut)=>{x=fixNum(x||"");if(!/^\d{6}$/.test(x))return"";const yy=+x.slice(0,2),cy=new Date().getFullYear()%100;const y=(fut?(yy<70):(yy<=cy))?2000+yy:1900+yy;return y+"-"+x.slice(2,4)+"-"+x.slice(4,6)};
+const sexOf=c=>c==="M"?"Home":c==="F"?"Dona":c==="X"?"Altre":"";
+const splitSurn=(raw,es)=>{const ws=raw.replace(/^<+|<+$/g,"").split("<<")[0].split("<").filter(Boolean).map(w=>w[0]+w.slice(1).toLowerCase());return es?{c1:ws[0]||"",c2:ws.slice(1).join(" ")}:{c1:ws.join(" "),c2:""}};
 function parseMRZ(text){
   const R=text.toUpperCase().split(/\n/).map(l=>l.replace(/[\s«»]/g,"").replace(/[^A-Z0-9<]/g,"<"));
   const strong=R.map(l=>l.length>=25&&(l.match(/</g)||[]).length>=2);
@@ -579,17 +684,20 @@ function parseMRZ(text){
     const t=l1.slice(0,2).replace(/<$/,""),ctry=cl(l1.slice(2,5));
     // Carnet francès antic (2 línies de 36, format propi): IDFRA + cognom; línia 2: número, noms
     if(/^IDFRA/.test(l1)&&l1.length>=34&&l1.length<=40&&(!L[i+2]||L[i+2].length<25)){const l2=L[i+1];
-      return{score:/^\d{12}$/.test(fixNum(l2.slice(0,12)))?2:0,nom:(words(cl(l2.slice(13,27)).replace(/<<.*/,"").replace(/<+/g,"<"))+" "+words(cl(l1.slice(5,30)))).trim(),doc:cl(l2.slice(0,12)),pais:"FRA",tipus:"carnet d'identitat francès"}}
+      return{score:/^\d{12}$/.test(fixNum(l2.slice(0,12)))?2:0,nom:(words(cl(l2.slice(13,27)).replace(/<<.*/,"").replace(/<+/g,"<"))+" "+words(cl(l1.slice(5,30)))).trim(),doc:cl(l2.slice(0,12)),pais:"FRA",given:words(cl(l2.slice(13,27)).replace(/<<.*/,"").replace(/<+/g,"<")),c1:words(cl(l1.slice(5,30))),c2:"",suport:"",sexe:sexOf(l2[34]),naix:yymmdd(l2.slice(27,33)),tdoc:"Altres documents",tipus:"carnet d'identitat francès"}}
     // Targetes de 3 línies de 30 (DNI, NIE/TIE, carnets europeus, permisos de residència)
     if(l1.length<=33&&L[i+2]){const l2=pad30(L[i+1]),l3=L[i+2];const n=names(l3);let doc=cl(l1.slice(5,14));const opt=cl(l1.slice(15,30));
       let score=(cdOk(l1.slice(5,14),l1[14])?1:0)+(cdOk(fixNum(l2.slice(0,6)),fixNum(l2[6]))?1:0)+(cdOk(fixNum(l2.slice(8,14)),fixNum(l2[14]))?1:0);
       if(ctry==="ESP"){const dni=fixNum(opt.slice(0,8))+opt.slice(8,9),nie=opt.slice(0,1)+fixNum(opt.slice(1,8))+opt.slice(8,9);
         if(/^\d{8}[A-Z]$/.test(dni)){doc=dni;if(nifOk(dni))score+=2}else if(/^[XYZ]\d{7}[A-Z]$/.test(nie)){doc=nie;if(nifOk(nie))score+=2}}
-      return{score,nom:(n.given+" "+n.surn).trim(),doc,pais:cl(l2.slice(15,18))||ctry,tipus:ctry==="ESP"&&t==="ID"?"DNI":tipusDe(t,ctry)}}
+      const sp=splitSurn(l3,ctry==="ESP"||cl(l2.slice(15,18))==="ESP");
+      const tdoc=ctry==="ESP"?(/^[XYZ]/.test(doc)?"NIE":"DNI"):"Altres documents";
+      return{score,nom:(n.given+" "+n.surn).trim(),given:n.given,c1:sp.c1,c2:sp.c2,doc,suport:ctry==="ESP"?cl(l1.slice(5,14)):"",sexe:sexOf(l2[7]),naix:yymmdd(l2.slice(0,6)),tdoc,pais:cl(l2.slice(15,18))||ctry,tipus:ctry==="ESP"&&t==="ID"?"DNI":tipusDe(t,ctry)}}
     // Passaports (2 línies de 44) i documents de 2 línies de 36
     const l2=L[i+1].padEnd(44,"<");const n=names(l1.slice(5));
     const score=(cdOk(l2.slice(0,9),l2[9])?1:0)+(cdOk(fixNum(l2.slice(13,19)),fixNum(l2[19]))?1:0)+(cdOk(fixNum(l2.slice(21,27)),fixNum(l2[27]))?1:0);
-    return{score,nom:(n.given+" "+n.surn).trim(),doc:cl(l2.slice(0,9)),pais:cl(l2.slice(10,13))||ctry,tipus:tipusDe(t,ctry)};
+    const sp=splitSurn(l1.slice(5),cl(l2.slice(10,13))==="ESP");
+    return{score,nom:(n.given+" "+n.surn).trim(),given:n.given,c1:sp.c1,c2:sp.c2,doc:cl(l2.slice(0,9)),suport:"",sexe:sexOf(l2[20]),naix:yymmdd(l2.slice(13,19)),tdoc:t[0]==="P"?"Passaport":"Altres documents",pais:cl(l2.slice(10,13))||ctry,tipus:tipusDe(t,ctry)};
   }
   return null;
 }
@@ -619,6 +727,13 @@ const icao=w=>plain(w.replace(/[ÄäÖöÜü]/g,c=>({Ä:"AE",ä:"AE",Ö:"OE",ö:
 const plain2=w=>plain(w.replace(/[ŁØĐÞßÆŒĦİłøđþæœ]/g,c=>SPEC[c]));
 function accentMap(text){const m={};(text.match(/[\p{L}]+/gu)||[]).forEach(t=>{if(t.length<2)return;[plain2(t),icao(t)].forEach(k=>{if(!m[k]||/[^\x00-\x7F]/.test(t))m[k]=t})});return m}
 const fixName=(n,m)=>n.split(" ").map(w=>{const t=m[w.toUpperCase()];return t&&/[^\x00-\x7F]/.test(t)?title(t):w}).join(" ");
+function findAddressParts(text){const a=findAddress(text);return a?a.split(", "):[]}
+// Data d'expedició: es busca una data al costat de l'etiqueta (Emisión, Expedición, Délivrance, Rilascio, Ausstellung, Issue…)
+function findIssue(text){
+  const L=text.split(/\n/);
+  for(let i=0;i<L.length;i++){const u=plain(L[i]);if(/EMISI|EXPEDI|DELIVR|RILASC|AUSSTELL|ISSUE|EMISSAO|WYDANIA/.test(u)){const t=(L[i]+" "+(L[i+1]||"")).replace(/[Oo]/g,"0");const m=t.match(/(\d{2})[\s.\/-](\d{2})[\s.\/-](\d{4})/);if(m)return m[3]+"-"+m[2]+"-"+m[1]}}
+  return"";
+}
 function findAddress(text){
   const L=text.split(/\n/).map(l=>l.replace(/[|_~=*]/g," ").replace(/\s+/g," ").trim()).filter(Boolean);
   const LAB=/DOMICI|OMICILI|DOMIC[I1L]|ADRES|INDIRIZZ|RESIDENZA|ANSCHRIFT|MORADA|ADDRESS|ADRESA|WOHNORT/;
@@ -643,36 +758,55 @@ async function ocrMrz(w,c){await w.setParameters({tessedit_char_whitelist:"ABCDE
 const better=(a,b)=>b&&(!a||(b.score||0)>(a.score||0))?b:a;
 const VARIANTS=[{crop:[0.45,1],width:2400,sharp:true},{crop:[0.45,1],width:2600,bin:true},{width:2600,sharp:true,bin:true},{rot:180,crop:[0.45,1],width:2400,sharp:true},{rot:90,width:2400,sharp:true},{rot:270,width:2400,sharp:true},{crop:[0,0.55],width:2400,sharp:true}];
 $("photo").addEventListener("click",()=>{getOcr().catch(()=>{});$("photoFile").click()});
+async function readDocs(files,say){
+  const w=await getOcr();let full="",r=null;
+  const imgs=[];for(const f of files)imgs.push(await loadImg(f));
+  const canvases=imgs.map(i=>render(i));
+  for(const c of canvases){const ft=await ocrFull(w,c);full+="\n"+ft;r=better(r,parseMRZ(await ocrMrz(w,c)));r=better(r,parseMRZ(ft))}
+  // Si no surt bé (dígits de control), s'amplia, s'enfoca, es passa a blanc i negre i es gira la foto fins que es pugui llegir
+  if(!r||r.score<2){let n=0;const tot=VARIANTS.length*imgs.length;
+    outer:for(const img of imgs)for(const v of VARIANTS){n++;say("La foto costa de llegir: provant-ho ampliada i enfocada ("+n+"/"+tot+")…");
+      const c=render(img,v),p=parseMRZ(await ocrMrz(w,c));if(p&&(!r||p.score>(r.score||0))){r=p;if(v.rot){const fc=render(img,{rot:v.rot});canvases.push(fc);full+="\n"+await ocrFull(w,fc)}}
+      if(r&&r.score>=3)break outer;}}
+  // Document estranger: es torna a llegir el text imprès amb l'idioma del país (accents, ł, ß, adreça)
+  const lg=r&&LANG[r.pais];
+  if(lg){say("Llegint el text del document en l'idioma del país…");try{const w2=await getWorker(lg);for(const c of canvases)full+="\n"+await ocrFull(w2,c)}catch(e4){}}
+  const am=accentMap(full),fx=x=>x?fixName(x,am):"";
+  return{r,full,adr:findAddress(full),parts:findAddressParts(full),dexp:findIssue(full),nom:r&&r.nom?fx(r.nom):"",given:r?fx(r.given||""):"",c1:r?fx(r.c1||""):"",c2:r?fx(r.c2||""):""};
+}
+function fillTrav(t,x){
+  const r=x.r;if(r){t.tdoc=r.tdoc||t.tdoc;t.doc=r.doc||t.doc;t.suport=r.suport||t.suport;t.sexe=r.sexe||t.sexe;t.naix=r.naix||t.naix;t.nac=PAIS[r.pais]||r.pais||t.nac;t.nom=x.given||t.nom;t.c1=x.c1||t.c1;t.c2=x.c2||t.c2}
+  if(x.dexp)t.dexp=x.dexp;
+  const P=x.parts;if(P.length){t.adr=P[0];const cpL=P.find(l=>/\b\d{4,5}\b/.test(l));if(cpL){t.cp=cpL.match(/\b\d{4,5}\b/)[0];const rest=cpL.replace(t.cp,"").replace(/^[\s,-]*(D-)?|[\s,-]*$/g,"");if(rest)t.loc=rest}
+    if(r&&r.pais==="ESP"){t.pais="Espanya";if(P[1])t.mun=P[1];if(P[2])t.prov=P[2];else if(P[1])t.prov=P[1]}else{t.pais=PAIS[r&&r.pais]||t.pais;if(!t.loc&&P[1])t.loc=P[1]}}
+  else if(r&&r.pais&&r.pais!=="ESP"&&t.pais==="Espanya")t.pais=PAIS[r.pais]||r.pais;
+}
+const msgFor=(x)=>{const got=[];if(x.nom)got.push("el nom");if(x.r&&x.r.doc)got.push("el document");if(x.r&&x.r.naix)got.push("la data de naixement");if(x.r&&x.r.sexe)got.push("el sexe");if(x.adr)got.push("l'adreça");
+  return(x.r?"Document: "+x.r.tipus+(x.r.pais?" ("+(PAIS[x.r.pais]||x.r.pais)+")":"")+". ":"")+"He omplert "+got.join(", ").replace(/, ([^,]*)$/," i $1")+". Revisa-ho abans de desar."+(x.adr?"":" L'adreça no surt en aquest document: escriu-la tu.")};
+const FAIL="No he pogut llegir el document. Fes la foto de la cara del DNI amb les línies <<< (i, si vols, la de davant), o de la pàgina de la foto del passaport, ben enfocada i sense reflexos.";
 $("photoFile").addEventListener("change",async e=>{
   const files=[...e.target.files].slice(0,3);e.target.value="";if(!files.length)return;
-  const btn=$("photo");btn.disabled=true;$("fMsg").textContent="Llegint "+(files.length>1?"les fotos":"la foto")+"…";
-  try{pendingDni=await Promise.all(files.map(photoJpeg));$("dniInfo").textContent=pendingDni.length+" foto"+(pendingDni.length>1?"s":"")+" del DNI a punt. Es guardaran a Drive quan desis la reserva.";}catch(e3){pendingDni=[]}
+  const btn=$("photo");btn.disabled=true;const say=t=>$("fMsg").textContent=t;say("Llegint "+(files.length>1?"les fotos":"la foto")+"…");
+  if(!travs.length)travs.push(newTrav());const t0=travs[0];
+  try{const bl=await Promise.all(files.map(photoJpeg));pendingDni=pendingDni.filter(x=>x.t!==t0).concat(bl.map(blob=>({blob,t:t0})));$("dniInfo").textContent=bl.length+" foto"+(bl.length>1?"s":"")+" del DNI a punt. Es guardaran a Drive quan desis la reserva.";}catch(e3){}
   try{
-    const w=await getOcr();let full="",mrz="";
-    const imgs=[];for(const f of files)imgs.push(await loadImg(f));
-    const canvases=imgs.map(i=>render(i));let r=null;
-    for(const c of canvases){const ft=await ocrFull(w,c);full+="\n"+ft;r=better(r,parseMRZ(await ocrMrz(w,c)));r=better(r,parseMRZ(ft))}
-    // Si no surt bé (dígits de control), s'amplia, s'enfoca, es passa a blanc i negre i es gira la foto fins que es pugui llegir
-    if(!r||r.score<2){let n=0;const tot=VARIANTS.length*imgs.length;
-      outer:for(const img of imgs)for(const v of VARIANTS){n++;$("fMsg").textContent="La foto costa de llegir: provant-ho ampliada i enfocada ("+n+"/"+tot+")…";
-        const c=render(img,v),p=parseMRZ(await ocrMrz(w,c));if(p&&(!r||p.score>(r.score||0))){r=p;if(v.rot){const fc=render(img,{rot:v.rot});canvases.push(fc);full+="\n"+await ocrFull(w,fc)}}
-        if(r&&r.score>=3)break outer;}}
-    // Document estranger: es torna a llegir el text imprès amb l'idioma del país (accents, ł, ß, adreça)
-    const lg=r&&LANG[r.pais];
-    if(lg){$("fMsg").textContent="Llegint el text del document en l'idioma del país…";try{const w2=await getWorker(lg);await w2.setParameters({tessedit_char_whitelist:""});for(const c of canvases)full+="\n"+await ocrFull(w2,c)}catch(e4){}}
-    const adr=findAddress(full);
-    if(!r&&!adr){$("fMsg").textContent="No he pogut llegir el document. Fes la foto de la cara del DNI amb les línies <<< (i, si vols, la de davant), o de la pàgina de la foto del passaport, ben enfocada i sense reflexos.";}
+    const x=await readDocs(files,say);
+    if(!x.r&&!x.adr)say(FAIL);
     else{
-      const got=[];
-      if(r&&r.nom){$("nom").value=fixName(r.nom,accentMap(full));got.push("el nom")}
-      if(r&&r.doc){$("doc").value=r.doc;got.push("el document")}
-      if(r&&r.pais){$("pais").value=PAIS[r.pais]||r.pais;got.push("el país")}
-      if(adr){$("adreca").value=adr;got.push("l'adreça")}
-      update();
-      $("fMsg").textContent=(r?"Document: "+r.tipus+(r.pais?" ("+(PAIS[r.pais]||r.pais)+")":"")+". ":"")+"He omplert "+got.join(", ").replace(/, ([^,]*)$/," i $1")+". Revisa-ho abans de desar."+(adr?"":" L'adreça no surt en aquest document: escriu-la tu.");
+      if(x.nom)$("nom").value=x.nom;if(x.r&&x.r.doc)$("doc").value=x.r.doc;if(x.r&&x.r.pais)$("pais").value=PAIS[x.r.pais]||x.r.pais;if(x.adr)$("adreca").value=x.adr;
+      fillTrav(t0,x);syncHostes();renderTravs();update();say(msgFor(x));
     }
-  }catch(err){$("fMsg").textContent="No s'ha pogut llegir la foto. Comprova la connexió i torna-ho a provar.";}
+  }catch(err){say("No s'ha pogut llegir la foto. Comprova la connexió i torna-ho a provar.");}
   btn.disabled=false;
+});
+$("travFile").addEventListener("change",async e=>{
+  const files=[...e.target.files].slice(0,3);e.target.value="";if(!files.length)return;
+  const t=travs[travTarget];if(!t)return;const say=m=>$("rgMsg").textContent=m;say("Llegint el DNI del viatger "+(travTarget+1)+"…");
+  try{const bl=await Promise.all(files.map(photoJpeg));pendingDni=pendingDni.filter(x=>x.t!==t).concat(bl.map(blob=>({blob,t})));}catch(e3){}
+  try{const x=await readDocs(files,say);if(!x.r&&!x.adr){say(FAIL);return}
+    fillTrav(t,x);if(travTarget===0){if(x.nom)$("nom").value=x.nom;if(x.r&&x.r.doc)$("doc").value=x.r.doc;if(x.adr)$("adreca").value=x.adr;update()}
+    renderTravs();say("Viatger "+(travTarget+1)+": "+msgFor(x)+" Prem «Desar viatgers».");}
+  catch(err){say("No s'ha pogut llegir la foto. Comprova la connexió i torna-ho a provar.");}
 });
 // Prepara el lector en segon pla quan s'obre una reserva nova, perquè la foto es llegeixi més de pressa
 document.addEventListener("click",e=>{if(e.target.closest("[data-act=go],#form"))setTimeout(()=>getOcr().catch(()=>{}),300)},{once:false,passive:true});
@@ -680,7 +814,7 @@ $("del").addEventListener("click",remove);
 $("pdf").addEventListener("click",makeInvoice);
 ["din","dout","apt"].forEach(id=>$(id).addEventListener("change",drawAll));
 
-buildHouses();drawAll();update();renderRows();renderQ();
+buildHouses();drawAll();update();renderRows();renderQ();renderTravs();regFill(null);
 
 async function loadAll(){
   const[r,c,t]=await Promise.all([db.from("reserves").select("*"),db.from("config").select("*").eq("id",1).maybeSingle(),db.from("trimestres").select("*")]);
