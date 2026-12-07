@@ -222,7 +222,7 @@ tr.click:hover td{background:var(--oliveS)}
           <input type="file" id="photoFile" accept="image/*" multiple hidden>
           <button class="btn del" type="button" id="del" hidden>Esborrar</button>
         </div>
-        <div class="warn" id="lockNote" hidden>Aquesta reserva ja té la factura emesa i no es pot modificar. Si cal canviar-hi alguna cosa, fes una reserva nova amb una factura nova (o una factura rectificativa amb la gestoria).</div>
+        <div class="warn" id="lockNote" hidden>Aquesta reserva ja té la factura emesa i no es pot modificar ni esborrar. Si cal canviar-hi alguna cosa, prem «Anul·lar amb factura rectificativa» (a l'apartat Factura) i després corregeix la reserva i torna a fer la factura.</div>
         <div class="msg" id="fMsg" role="status"></div>
       </form>
       </details>
@@ -488,9 +488,10 @@ async function save(e){
 }
 async function remove(){
   const b=bookings.find(x=>x.id===editing);if(!b||!db)return;
-  if($("del").dataset.ok!=="1"){$("del").dataset.ok="1";$("del").textContent=b.factura?"Té factura emesa. Esborrar igualment?":"Segur? Toca de nou";setTimeout(()=>{$("del").dataset.ok="";$("del").textContent="Esborrar"},4000);return}
+  if($("del").dataset.ok!=="1"){$("del").dataset.ok="1";$("del").textContent="Segur? Toca de nou";setTimeout(()=>{$("del").dataset.ok="";$("del").textContent="Esborrar"},4000);return}
   $("del").dataset.ok="";$("del").textContent="Esborrar";
-  try{const{error}=await db.from("reserves").delete().eq("id",b.id);if(error)throw error;bookings=bookings.filter(x=>x.id!==b.id);clearForm();$("fMsg").textContent="Reserva esborrada."}catch(err){$("fMsg").textContent="No s'ha pogut esborrar."}
+  if(b.factura){$("fMsg").textContent="Té la factura "+b.factura+" emesa: primer anul·la-la amb una factura rectificativa.";return}
+  try{const{error}=await db.from("reserves").delete().eq("id",b.id);if(error)throw error;bookings=bookings.filter(x=>x.id!==b.id);clearForm();$("fMsg").textContent="Reserva esborrada."}catch(err){$("fMsg").textContent=/rectificativa/.test(err.message||"")?"Té factura emesa: primer anul·la-la amb una factura rectificativa.":"No s'ha pogut esborrar."}
 }
 
 function nextNumber(year){

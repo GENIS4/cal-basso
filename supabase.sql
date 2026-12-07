@@ -286,3 +286,19 @@ do $$ begin
   end if;
 end $$;
 notify pgrst, 'reload schema';
+
+-- =====================================================
+-- Protecció: una reserva amb factura emesa no es pot esborrar
+-- (primer s'ha d'anul·lar amb una factura rectificativa). Així la numeració no es trenca mai.
+create or replace function no_esborrar_facturada() returns trigger
+language plpgsql as $$
+begin
+  if old.factura is not null then
+    raise exception 'La reserva té la factura % emesa: primer anul·la-la amb una factura rectificativa', old.factura;
+  end if;
+  return old;
+end $$;
+drop trigger if exists reserves_no_esborrar_facturada on reserves;
+create trigger reserves_no_esborrar_facturada before delete on reserves
+  for each row execute function no_esborrar_facturada();
+notify pgrst, 'reload schema';
