@@ -169,6 +169,8 @@ summary{cursor:pointer;font:700 20px Fraunces,Georgia,serif}
         <div class="btns">
           <button class="btn pri" type="submit" id="save">Desar reserva</button>
           <button class="btn" type="button" id="clear">Netejar</button>
+          <button class="btn" type="button" id="photo">Pujar foto del DNI</button>
+          <input type="file" id="photoFile" accept="image/*" hidden>
           <button class="btn del" type="button" id="del" hidden>Esborrar</button>
         </div>
         <div class="msg" id="fMsg" role="status"></div>
@@ -483,6 +485,42 @@ $("cfgForm").addEventListener("submit",async e=>{e.preventDefault();if(!db)retur
 $("form").addEventListener("submit",save);
 $("form").addEventListener("input",update);
 $("clear").addEventListener("click",()=>clearForm());
+// ====== Llegir el DNI o el passaport des d'una foto (tot es fa al navegador, la foto no s'envia enlloc) ======
+const PAIS={ESP:"Espanya",FRA:"França",AND:"Andorra",PRT:"Portugal",ITA:"Itàlia",DEU:"Alemanya",D:"Alemanya",GBR:"Regne Unit",IRL:"Irlanda",NLD:"Països Baixos",BEL:"Bèlgica",CHE:"Suïssa",AUT:"Àustria",LUX:"Luxemburg",POL:"Polònia",ROU:"Romania",SWE:"Suècia",NOR:"Noruega",DNK:"Dinamarca",FIN:"Finlàndia",CZE:"Txèquia",HUN:"Hongria",GRC:"Grècia",USA:"Estats Units",CAN:"Canadà",MEX:"Mèxic",ARG:"Argentina",COL:"Colòmbia",CHL:"Xile",BRA:"Brasil",MAR:"Marroc",CHN:"Xina",JPN:"Japó",AUS:"Austràlia"};
+const loadScript=src=>new Promise((ok,ko)=>{const x=document.createElement("script");x.src=src;x.onload=ok;x.onerror=ko;document.head.appendChild(x)});
+const fixNum=s=>s.replace(/O/g,"0").replace(/[IL]/g,"1").replace(/S/g,"5").replace(/B/g,"8").replace(/Z/g,"2");
+const words=s=>s.split("<").filter(Boolean).map(w=>w[0]+w.slice(1).toLowerCase()).join(" ");
+function parseMRZ(text){
+  const L=text.toUpperCase().split(/\n/).map(l=>l.replace(/[\s«»]/g,"").replace(/[^A-Z0-9<]/g,"<")).filter(l=>l.length>=25&&(l.match(/</g)||[]).length>=2);
+  const names=l=>{const[a,b]=l.replace(/^<+|<+$/g,"").split("<<");return{surn:words(a||""),given:words(b||"")}};
+  // Passaport (2 línies de 44)
+  const i=L.findIndex(l=>/^P[A-Z<]/.test(l));
+  if(i>=0&&L[i+1]){const l1=L[i],l2=L[i+1];const n=names(l1.slice(5));return{nom:(n.given+" "+n.surn).trim(),doc:l2.slice(0,9).replace(/<+$/,""),pais:l2.slice(10,13).replace(/<+$/,""),tipus:"passaport"}}
+  // DNI i altres targetes (3 línies de 30)
+  const j=L.findIndex(l=>/^[IAC][A-Z<]/.test(l));
+  if(j>=0&&L[j+2]){const l1=L[j],l2=L[j+1],l3=L[j+2];const n=names(l3);const ctry=l1.slice(2,5).replace(/<+$/,"");
+    let doc=l1.slice(5,14).replace(/<+$/,"");
+    if(ctry==="ESP"){const opt=l1.slice(15,30).replace(/<+$/,"");const m=fixNum(opt.slice(0,8))+opt.slice(8,9);if(/^\d{8}[A-Z]$/.test(m))doc=m;}
+    return{nom:(n.given+" "+n.surn).trim(),doc,pais:l2.slice(15,18).replace(/<+$/,"")||ctry,tipus:"DNI"}}
+  return null;
+}
+function prepImage(file){return new Promise((ok,ko)=>{const img=new Image();img.onload=()=>{const W=Math.min(2000,Math.max(1400,img.width)),k=W/img.width,c=document.createElement("canvas");c.width=W;c.height=Math.round(img.height*k);const g=c.getContext("2d");g.filter="grayscale(1) contrast(1.4)";g.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);ok(c)};img.onerror=ko;img.src=URL.createObjectURL(file)})}
+$("photo").addEventListener("click",()=>$("photoFile").click());
+$("photoFile").addEventListener("change",async e=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;
+  const btn=$("photo");btn.disabled=true;$("fMsg").textContent="Llegint la foto… (la primera vegada pot trigar uns 20 segons)";
+  try{
+    if(!window.Tesseract)await loadScript("https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js");
+    const canvas=await prepImage(f);
+    const w=await Tesseract.createWorker("eng");
+    await w.setParameters({tessedit_char_whitelist:"ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<"});
+    const{data}=await w.recognize(canvas);await w.terminate();
+    const r=parseMRZ(data.text||"");
+    if(!r||!r.nom){$("fMsg").textContent="No he pogut llegir el document. Fes la foto de la cara del DNI que té les 3 línies amb els signes <<<, o de la pàgina de la foto del passaport, ben enfocada i sense reflexos.";}
+    else{$("nom").value=r.nom;$("doc").value=r.doc;if(r.pais)$("pais").value=PAIS[r.pais]||r.pais;update();$("fMsg").textContent="Dades llegides del "+r.tipus+". Revisa que el nom i el número siguin correctes abans de desar.";}
+  }catch(err){$("fMsg").textContent="No s'ha pogut llegir la foto. Comprova la connexió i torna-ho a provar.";}
+  btn.disabled=false;
+});
 $("del").addEventListener("click",remove);
 $("pdf").addEventListener("click",makeInvoice);
 ["din","dout","apt"].forEach(id=>$(id).addEventListener("change",drawAll));
