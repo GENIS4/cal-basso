@@ -535,6 +535,11 @@ const PAIS={ESP:"Espanya",FRA:"França",AND:"Andorra",PRT:"Portugal",ITA:"Itàli
 const loadScript=src=>new Promise((ok,ko)=>{const x=document.createElement("script");x.src=src;x.onload=ok;x.onerror=ko;document.head.appendChild(x)});
 const fixNum=s=>s.replace(/O/g,"0").replace(/[IL]/g,"1").replace(/S/g,"5").replace(/B/g,"8").replace(/Z/g,"2");
 const words=s=>s.split("<").filter(Boolean).map(w=>w[0]+w.slice(1).toLowerCase()).join(" ");
+// Dígits de control de la MRZ (pesos 7-3-1) i lletra del DNI/NIE: serveixen per saber si la lectura és bona
+const cdVal=c=>c==="<"?0:/\d/.test(c)?+c:c.charCodeAt(0)-55;
+const cdOk=(f,c)=>!!c&&/\d/.test(c)&&[...f].reduce((s,ch,i)=>s+cdVal(ch)*[7,3,1][i%3],0)%10===+c;
+const nifOk=n=>{const x=n.replace(/^X/,"0").replace(/^Y/,"1").replace(/^Z/,"2");return"TRWAGMYFPDXBNJZSQVHLCKE"[+x.slice(0,8)%23]===x[8]};
+const pad30=l=>l.padEnd(30,"<");
 function parseMRZ(text){
   const R=text.toUpperCase().split(/\n/).map(l=>l.replace(/[\s«»]/g,"").replace(/[^A-Z0-9<]/g,"<"));
   const strong=R.map(l=>l.length>=25&&(l.match(/</g)||[]).length>=2);
@@ -547,19 +552,38 @@ function parseMRZ(text){
     const t=l1.slice(0,2).replace(/<$/,""),ctry=cl(l1.slice(2,5));
     // Carnet francès antic (2 línies de 36, format propi): IDFRA + cognom; línia 2: número, noms
     if(/^IDFRA/.test(l1)&&l1.length>=34&&l1.length<=40&&(!L[i+2]||L[i+2].length<25)){const l2=L[i+1];
-      return{nom:(words(cl(l2.slice(13,27)).replace(/<<.*/,"").replace(/<+/g,"<"))+" "+words(cl(l1.slice(5,30)))).trim(),doc:cl(l2.slice(0,12)),pais:"FRA",tipus:"carnet d'identitat francès"}}
+      return{score:/^\d{12}$/.test(fixNum(l2.slice(0,12)))?2:0,nom:(words(cl(l2.slice(13,27)).replace(/<<.*/,"").replace(/<+/g,"<"))+" "+words(cl(l1.slice(5,30)))).trim(),doc:cl(l2.slice(0,12)),pais:"FRA",tipus:"carnet d'identitat francès"}}
     // Targetes de 3 línies de 30 (DNI, NIE/TIE, carnets europeus, permisos de residència)
-    if(l1.length<=33&&L[i+2]){const l2=L[i+1],l3=L[i+2];const n=names(l3);let doc=cl(l1.slice(5,14));const opt=cl(l1.slice(15,30));
+    if(l1.length<=33&&L[i+2]){const l2=pad30(L[i+1]),l3=L[i+2];const n=names(l3);let doc=cl(l1.slice(5,14));const opt=cl(l1.slice(15,30));
+      let score=(cdOk(l1.slice(5,14),l1[14])?1:0)+(cdOk(fixNum(l2.slice(0,6)),fixNum(l2[6]))?1:0)+(cdOk(fixNum(l2.slice(8,14)),fixNum(l2[14]))?1:0);
       if(ctry==="ESP"){const dni=fixNum(opt.slice(0,8))+opt.slice(8,9),nie=opt.slice(0,1)+fixNum(opt.slice(1,8))+opt.slice(8,9);
-        if(/^\d{8}[A-Z]$/.test(dni))doc=dni;else if(/^[XYZ]\d{7}[A-Z]$/.test(nie))doc=nie;}
-      return{nom:(n.given+" "+n.surn).trim(),doc,pais:cl(l2.slice(15,18))||ctry,tipus:ctry==="ESP"&&t==="ID"?"DNI":tipusDe(t,ctry)}}
+        if(/^\d{8}[A-Z]$/.test(dni)){doc=dni;if(nifOk(dni))score+=2}else if(/^[XYZ]\d{7}[A-Z]$/.test(nie)){doc=nie;if(nifOk(nie))score+=2}}
+      return{score,nom:(n.given+" "+n.surn).trim(),doc,pais:cl(l2.slice(15,18))||ctry,tipus:ctry==="ESP"&&t==="ID"?"DNI":tipusDe(t,ctry)}}
     // Passaports (2 línies de 44) i documents de 2 línies de 36
-    const l2=L[i+1];const n=names(l1.slice(5));
-    return{nom:(n.given+" "+n.surn).trim(),doc:cl(l2.slice(0,9)),pais:cl(l2.slice(10,13))||ctry,tipus:tipusDe(t,ctry)};
+    const l2=L[i+1].padEnd(44,"<");const n=names(l1.slice(5));
+    const score=(cdOk(l2.slice(0,9),l2[9])?1:0)+(cdOk(fixNum(l2.slice(13,19)),fixNum(l2[19]))?1:0)+(cdOk(fixNum(l2.slice(21,27)),fixNum(l2[27]))?1:0);
+    return{score,nom:(n.given+" "+n.surn).trim(),doc:cl(l2.slice(0,9)),pais:cl(l2.slice(10,13))||ctry,tipus:tipusDe(t,ctry)};
   }
   return null;
 }
-function prepImage(file){return new Promise((ok,ko)=>{const img=new Image();img.onload=()=>{const W=Math.min(2000,Math.max(1400,img.width)),k=W/img.width,c=document.createElement("canvas");c.width=W;c.height=Math.round(img.height*k);const g=c.getContext("2d");g.filter="grayscale(1) contrast(1.4)";g.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);ok(c)};img.onerror=ko;img.src=URL.createObjectURL(file)})}
+const loadImg=file=>new Promise((ok,ko)=>{const img=new Image();img.onload=()=>ok(img);img.onerror=ko;img.src=URL.createObjectURL(file)});
+// Prepara una versió de la foto: girada, retallada, ampliada, enfocada i/o en blanc i negre pur
+function render(img,o={}){
+  const rot=o.rot||0,sw=rot%180?img.height:img.width,sh=rot%180?img.width:img.height;
+  const r=document.createElement("canvas");r.width=sw;r.height=sh;const rg=r.getContext("2d");
+  rg.translate(sw/2,sh/2);rg.rotate(rot*Math.PI/180);rg.drawImage(img,-img.width/2,-img.height/2);
+  const[y0,y1]=o.crop||[0,1],cy=Math.round(sh*y0),ch=Math.round(sh*(y1-y0));
+  const W=o.width||Math.min(2000,Math.max(1400,sw)),k=W/sw,c=document.createElement("canvas");c.width=W;c.height=Math.max(1,Math.round(ch*k));
+  const g=c.getContext("2d");g.filter="grayscale(1) contrast(1.4)";g.drawImage(r,0,cy,sw,ch,0,0,c.width,c.height);
+  if(o.sharp||o.bin){const d=g.getImageData(0,0,c.width,c.height),p=d.data,w=c.width,h=c.height;
+    let v=new Float32Array(w*h);for(let i=0;i<w*h;i++)v[i]=p[i*4];
+    if(o.sharp){const s2=new Float32Array(w*h);for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;s2[i]=5*v[i]-v[i-1]-v[i+1]-v[i-w]-v[i+w]}v=s2}
+    let t=128;if(o.bin){const hist=new Array(256).fill(0);for(let i=0;i<w*h;i++)hist[Math.max(0,Math.min(255,v[i]|0))]++;let sum=0;for(let i=0;i<256;i++)sum+=i*hist[i];let sB=0,wB=0,best=0;for(let i=0;i<256;i++){wB+=hist[i];if(!wB)continue;const wF=w*h-wB;if(!wF)break;sB+=i*hist[i];const mB=sB/wB,mF=(sum-sB)/wF,b=wB*wF*(mB-mF)*(mB-mF);if(b>best){best=b;t=i}}}
+    for(let i=0;i<w*h;i++){const x=o.bin?(v[i]>t?255:0):Math.max(0,Math.min(255,v[i]));p[i*4]=p[i*4+1]=p[i*4+2]=x}
+    g.putImageData(d,0,0)}
+  return c;
+}
+const prepImage=async file=>render(await loadImg(file));
 // Accents i Ñ: la zona MRZ no en porta, així que es busquen les mateixes paraules al text imprès de la targeta
 const plain=w=>w.normalize("NFD").replace(/[̀-ͯ]/g,"").toUpperCase();
 const title=w=>w.toLowerCase().replace(/(^|[\s\-'’])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase()).replace(/\b(De|Del|La|Las|Los|Y)\b/g,x=>x.toLowerCase()).replace(/^./,c=>c.toUpperCase());
@@ -587,13 +611,10 @@ function getWorker(lang){
   return workers[lang];
 }
 const getOcr=()=>getWorker("spa");
-async function readPhoto(w,canvas){
-  await w.setParameters({tessedit_char_whitelist:""});
-  const full=(await w.recognize(canvas)).data.text||"";
-  await w.setParameters({tessedit_char_whitelist:"ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<"});
-  const mrz=(await w.recognize(canvas)).data.text||"";
-  return{full,mrz};
-}
+async function ocrFull(w,c){await w.setParameters({tessedit_char_whitelist:"",tessedit_pageseg_mode:"3"});return(await w.recognize(c)).data.text||""}
+async function ocrMrz(w,c){await w.setParameters({tessedit_char_whitelist:"ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<",tessedit_pageseg_mode:"6"});return(await w.recognize(c)).data.text||""}
+const better=(a,b)=>b&&(!a||(b.score||0)>(a.score||0))?b:a;
+const VARIANTS=[{crop:[0.45,1],width:2400,sharp:true},{crop:[0.45,1],width:2600,bin:true},{width:2600,sharp:true,bin:true},{rot:180,crop:[0.45,1],width:2400,sharp:true},{rot:90,width:2400,sharp:true},{rot:270,width:2400,sharp:true},{crop:[0,0.55],width:2400,sharp:true}];
 $("photo").addEventListener("click",()=>{getOcr().catch(()=>{});$("photoFile").click()});
 $("photoFile").addEventListener("change",async e=>{
   const files=[...e.target.files].slice(0,3);e.target.value="";if(!files.length)return;
@@ -601,12 +622,17 @@ $("photoFile").addEventListener("change",async e=>{
   try{pendingDni=await Promise.all(files.map(photoJpeg));$("dniInfo").textContent=pendingDni.length+" foto"+(pendingDni.length>1?"s":"")+" del DNI a punt. Es guardaran a Drive quan desis la reserva.";}catch(e3){pendingDni=[]}
   try{
     const w=await getOcr();let full="",mrz="";
-    const canvases=[];for(const f of files)canvases.push(await prepImage(f));
-    for(const c of canvases){const x=await readPhoto(w,c);full+="\n"+x.full;mrz+="\n"+x.mrz}
-    const r=parseMRZ(mrz)||parseMRZ(full);
+    const imgs=[];for(const f of files)imgs.push(await loadImg(f));
+    const canvases=imgs.map(i=>render(i));let r=null;
+    for(const c of canvases){const ft=await ocrFull(w,c);full+="\n"+ft;r=better(r,parseMRZ(await ocrMrz(w,c)));r=better(r,parseMRZ(ft))}
+    // Si no surt bé (dígits de control), s'amplia, s'enfoca, es passa a blanc i negre i es gira la foto fins que es pugui llegir
+    if(!r||r.score<2){let n=0;const tot=VARIANTS.length*imgs.length;
+      outer:for(const img of imgs)for(const v of VARIANTS){n++;$("fMsg").textContent="La foto costa de llegir: provant-ho ampliada i enfocada ("+n+"/"+tot+")…";
+        const c=render(img,v),p=parseMRZ(await ocrMrz(w,c));if(p&&(!r||p.score>(r.score||0))){r=p;if(v.rot){const fc=render(img,{rot:v.rot});canvases.push(fc);full+="\n"+await ocrFull(w,fc)}}
+        if(r&&r.score>=3)break outer;}}
     // Document estranger: es torna a llegir el text imprès amb l'idioma del país (accents, ł, ß, adreça)
     const lg=r&&LANG[r.pais];
-    if(lg){$("fMsg").textContent="Llegint el text del document en l'idioma del país…";try{const w2=await getWorker(lg);await w2.setParameters({tessedit_char_whitelist:""});for(const c of canvases)full+="\n"+((await w2.recognize(c)).data.text||"")}catch(e4){}}
+    if(lg){$("fMsg").textContent="Llegint el text del document en l'idioma del país…";try{const w2=await getWorker(lg);await w2.setParameters({tessedit_char_whitelist:""});for(const c of canvases)full+="\n"+await ocrFull(w2,c)}catch(e4){}}
     const adr=findAddress(full);
     if(!r&&!adr){$("fMsg").textContent="No he pogut llegir el document. Fes la foto de la cara del DNI amb les línies <<< (i, si vols, la de davant), o de la pàgina de la foto del passaport, ben enfocada i sense reflexos.";}
     else{
