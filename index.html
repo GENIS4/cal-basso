@@ -47,6 +47,8 @@ h1{font:700 clamp(34px,5vw,50px)/1.05 Fraunces,Georgia,serif;letter-spacing:-.02
 .d.en{border-radius:6px 16px 16px 6px}
 .d.sel{background:var(--ochre);color:#1d2010;font-weight:700}
 .d.rng{background:#f3d58f;color:var(--ink);font-weight:600;border-radius:0}
+.dnibox{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;background:var(--oliveS);border:2px dashed var(--olive);border-radius:12px;padding:12px 14px;margin:0 0 16px}
+.dnibox span{font-size:14px;color:var(--mute);flex:1 1 16em}
 .pickbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;background:var(--oliveS);border-radius:10px;padding:10px 12px;margin-top:10px;font-size:15px}
 .pickbar b{font-weight:700}
 .pickbar .warnx{color:var(--red);font-size:14px;flex-basis:100%}
@@ -153,6 +155,7 @@ summary{cursor:pointer;font:700 20px Fraunces,Georgia,serif}
       <form class="card" id="form" autocomplete="off">
         <h3 id="fTitle">Nova reserva</h3>
         <p class="lead" id="fLead">Toca el dia d'entrada i després el de sortida en el calendari d'una casa.</p>
+        <div class="dnibox"><button class="btn roofb" type="button" id="photo">📷 Pujar fotos del DNI</button><span id="dniInfo">Tria la foto de davant i la del darrere. S'omplen les dades soles i la foto es guarda a Drive en desar la reserva.</span></div>
         <div class="grid">
           <div><label for="apt">Apartament</label><select id="apt"><option value="pitxo">Cal Pitxo</option><option value="miquel">Cal Miquel</option></select></div>
           <div><label for="hostes">Nombre d'hostes</label><input id="hostes" type="number" min="1" value="2"></div>
@@ -170,7 +173,6 @@ summary{cursor:pointer;font:700 20px Fraunces,Georgia,serif}
         <div class="btns">
           <button class="btn pri" type="submit" id="save">Desar reserva</button>
           <button class="btn" type="button" id="clear">Netejar</button>
-          <button class="btn" type="button" id="photo">Pujar fotos del DNI</button>
           <input type="file" id="photoFile" accept="image/*" multiple hidden>
           <button class="btn del" type="button" id="del" hidden>Esborrar</button>
         </div>
@@ -239,6 +241,8 @@ const today=iso(new Date());
 // ====== CONNEXIÓ: enganxa aquí les dades del teu projecte de Supabase (Settings > API) ======
 const SUPABASE_URL="https://ynhuveowcqwzwylxoehp.supabase.co";
 const SUPABASE_KEY="sb_publishable__BVv1XKB4orQQghaFZ2I-A_CYOfWVOO";
+// Enllaç de l'script de Google Drive (calbasso@arbecarural.com). Buit = no es desa a Drive.
+const DRIVE_URL="";
 // ============================================================================================
 const dl={save:async({filename,data})=>{const b=data instanceof Blob?data:new Blob([data],{type:"text/csv;charset=utf-8"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);return{status:"saved"}}};
 const toRow=o=>({apt:o.apt,entrada:o.in,sortida:o.out,nom:o.nom,doc:o.doc,pais:o.pais,adreca:o.adreca,email:o.email,tel:o.tel,hostes:o.hostes,total:o.total,iva_inclos:o.ivaInclos});
@@ -313,6 +317,7 @@ function loadBooking(b){
   $("form").scrollIntoView({behavior:"smooth",block:"start"});
 }
 function clearForm(redraw=true){
+  pendingDni=[];if($("dniInfo"))$("dniInfo").textContent="Tria la foto de davant i la del darrere. S'omplen les dades soles i la foto es guarda a Drive en desar la reserva.";
   editing=null;pick={apt:null,a:null,b:null};$("form").reset();$("incl").checked=true;$("pais").value="Espanya";$("hostes").value=2;
   $("fTitle").textContent="Nova reserva";$("fLead").textContent="Toca el dia d'entrada i després el de sortida en el calendari d'una casa.";$("del").hidden=true;$("fMsg").textContent="";
   if(redraw){drawAll();update()}
@@ -346,6 +351,7 @@ async function save(e){
     const{data:r,error}=await q;if(error)throw error;const nb=fromRow(r);editing=nb.id;bookings=[...bookings.filter(b=>b.id!==nb.id),nb];
     $("fMsg").textContent||($("fMsg").textContent="Reserva desada.");if(!$("fMsg").textContent.startsWith("Atenció"))$("fMsg").textContent="Reserva desada.";
     $("del").hidden=false;drawAll();update();
+    if(pendingDni.length&&DRIVE_URL){const base=$("fMsg").textContent;$("fMsg").textContent=base+" Guardant el DNI a Drive…";try{const n=await saveDnis(nb);$("fMsg").textContent=base+" DNI guardat a Drive ("+n+" foto"+(n>1?"s":"")+").";}catch(e2){$("fMsg").textContent=base+" No s'ha pogut guardar el DNI a Drive: torna a prémer Desar per reintentar-ho.";}}
   }catch(err){$("fMsg").textContent="No s'ha pogut desar ("+(err.code||"error")+").";}
   $("save").disabled=false;
 }
@@ -403,8 +409,30 @@ async function makeInvoice(){
     const blob=buildPdf(b);
     if(!dl){$("iMsg").textContent="Factura "+b.factura+" emesa, però aquesta vista no permet baixar fitxers. Obre la pàgina al navegador o a l'app d'escriptori.";}
     else{await dl.save({filename:"Factura "+b.factura+" "+APTS[b.apt].name+".pdf",data:blob});$("iMsg").textContent="Factura "+b.factura+" baixada.";}
+    if(DRIVE_URL){const m=$("iMsg").textContent;$("iMsg").textContent=m+" Guardant-la a Drive…";try{await driveSave(monthPath(b.dataFactura),safeName(b.factura+" "+APTS[b.apt].name+" "+b.nom)+".pdf",blob);$("iMsg").textContent=m+" També s'ha guardat a Drive.";}catch(e2){$("iMsg").textContent=m+" No s'ha pogut guardar a Drive: torna a prémer el botó per reintentar-ho.";}}
   }catch(err){$("iMsg").textContent=err&&err.code==="declined"?"Descàrrega cancel·lada. La factura "+b.factura+" queda emesa.":"No s'ha pogut generar ("+(err&&err.code||"error")+").";}
   update();
+}
+
+// ====== Google Drive: Factures/<any>/<mes>/ i Factures/<any>/<mes>/DNIs/ ======
+const MESOS=["01 Gener","02 Febrer","03 Març","04 Abril","05 Maig","06 Juny","07 Juliol","08 Agost","09 Setembre","10 Octubre","11 Novembre","12 Desembre"];
+const monthPath=d=>[d.slice(0,4),MESOS[Number(d.slice(5,7))-1]];
+const safeName=s=>String(s||"").replace(/[\\/:*?"<>|]+/g," ").replace(/\s+/g," ").trim();
+const toB64=blob=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(",")[1]);r.onerror=ko;r.readAsDataURL(blob)});
+async function driveSave(carpetes,nom,blob){
+  if(!DRIVE_URL||!db)return null;
+  const{data:{session}}=await db.auth.getSession();
+  const res=await fetch(DRIVE_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({token:session&&session.access_token,carpetes,nom,tipus:blob.type||"application/octet-stream",dades:await toB64(blob)})});
+  const j=await res.json();if(!j.ok)throw new Error(j.error||"drive");return j;
+}
+let pendingDni=[];
+function photoJpeg(file){return new Promise((ok,ko)=>{const img=new Image();img.onload=()=>{const k=Math.min(1,1800/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);c.toBlob(b=>b?ok(b):ko(new Error("jpeg")),"image/jpeg",0.85)};img.onerror=ko;img.src=URL.createObjectURL(file)})}
+async function saveDnis(b){
+  if(!pendingDni.length||!DRIVE_URL)return"";
+  const list=pendingDni;let n=0;
+  for(let i=0;i<list.length;i++){const nom=safeName(b.in+" "+b.nom+(list.length>1?" ("+(i+1)+")":""))+".jpg";await driveSave([...monthPath(b.in),"DNIs"],nom,list[i]);n++}
+  pendingDni=[];$("dniInfo").textContent="Fotos del DNI guardades a Drive.";
+  return n;
 }
 
 function renderRows(){
@@ -541,6 +569,7 @@ $("photo").addEventListener("click",()=>{getOcr().catch(()=>{});$("photoFile").c
 $("photoFile").addEventListener("change",async e=>{
   const files=[...e.target.files].slice(0,3);e.target.value="";if(!files.length)return;
   const btn=$("photo");btn.disabled=true;$("fMsg").textContent="Llegint "+(files.length>1?"les fotos":"la foto")+"…";
+  try{pendingDni=await Promise.all(files.map(photoJpeg));$("dniInfo").textContent=pendingDni.length+" foto"+(pendingDni.length>1?"s":"")+" del DNI a punt. Es guardaran a Drive quan desis la reserva.";}catch(e3){pendingDni=[]}
   try{
     const w=await getOcr();let full="",mrz="";
     for(const f of files){const r=await readPhoto(w,f);full+="\n"+r.full;mrz+="\n"+r.mrz}
