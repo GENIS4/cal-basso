@@ -104,6 +104,7 @@ tr.click:hover td{background:var(--oliveS)}
 .qbig div.res{background:var(--olive);color:var(--bg)}
 .qbig small{display:block;font-size:13px;opacity:.85}
 .qbig b{font:700 clamp(24px,3vw,32px)/1.15 Fraunces,Georgia,serif;white-space:nowrap}
+.count{display:inline-block;color:#fff;font-weight:700;border-radius:99px;padding:3px 12px;margin-left:8px;font-size:15px;vertical-align:1px}
 .qsec{margin-top:36px;border-top:1px solid var(--line);padding-top:24px}
 .qsup{display:flex;flex-wrap:wrap;align-items:end;gap:10px 14px;margin-top:16px}
 .qsup div{width:14em}
@@ -155,6 +156,7 @@ summary{cursor:pointer;font:700 20px Fraunces,Georgia,serif}
       <form class="card" id="form" autocomplete="off">
         <h3 id="fTitle">Nova reserva</h3>
         <p class="lead" id="fLead">Toca el dia d'entrada i després el de sortida en el calendari d'una casa.</p>
+        <p class="note" style="margin:-8px 0 14px">🏠 Habitatge: <b>Carrer Francesc Macià, 14, Arbeca</b></p>
         <div class="dnibox"><button class="btn roofb" type="button" id="photo">📷 Pujar fotos del DNI</button><span id="dniInfo">Tria la foto de davant i la del darrere. S'omplen les dades soles i la foto es guarda a Drive en desar la reserva.</span></div>
         <div class="grid">
           <div><label for="apt">Apartament</label><select id="apt"><option value="pitxo">Cal Pitxo</option><option value="miquel">Cal Miquel</option></select></div>
@@ -200,10 +202,12 @@ summary{cursor:pointer;font:700 20px Fraunces,Georgia,serif}
     <section class="qsec" id="trimestre">
       <div class="qhead"><div><h3>Resum trimestral de l'IVA</h3><p class="sub" id="qSub"></p></div><div class="nav"><button class="ib" id="qPrev" aria-label="Trimestre anterior">‹</button><b id="qName"></b><button class="ib" id="qNext" aria-label="Trimestre següent">›</button></div></div>
       <div class="qbig" id="qBig"></div>
-      <div class="scroll"><table><thead><tr><th>Casa</th><th style="text-align:right">Factures</th><th style="text-align:right">Base 10%</th><th style="text-align:right">IVA 10%</th><th style="text-align:right">Exempt</th><th style="text-align:right">Total</th></tr></thead><tbody id="qRows"></tbody></table></div>
+      <div class="scroll"><table><thead><tr><th>Casa</th><th style="text-align:right">Factures</th><th style="text-align:right">Base total</th><th style="text-align:right">IVA 10%</th><th style="text-align:right">Exempt</th><th style="text-align:right">Total</th></tr></thead><tbody id="qRows"></tbody></table></div>
       <form class="qsup" id="qForm"><div><label for="qSop">IVA suportat deduïble (€)</label><input id="qSop" type="number" min="0" step="0.01" placeholder="0,00"></div><button class="btn" type="submit">Desar</button><button class="btn roofb" type="button" id="qPdf">Resum en PDF</button><button class="btn" type="button" id="qCsv">Baixar CSV</button><span class="msg" id="qMsg"></span></form>
       <p class="note">Compta les factures per la data d'expedició. L'IVA suportat és el de les despeses dels pisos (neteja, subministraments, reparacions) amb factura a nom teu. Al model 303, la base del 10% va a la casella 04 i la quota a la 06. Repassa-ho amb la gestoria abans de presentar-lo.</p>
       <div class="scroll" style="margin-top:14px"><table class="stack"><thead><tr><th>Factura</th><th>Data</th><th>Casa</th><th>Client</th><th style="text-align:right">Base</th><th style="text-align:right">IVA</th></tr></thead><tbody id="qList"></tbody></table></div>
+      <div class="qhead" style="margin-top:30px"><div><h3>Impost turístic del trimestre</h3><p class="sub">Impost sobre les estades en establiments turístics · per persona i nit, fins a 7 nits per estada</p></div><div class="qbig" style="margin:0"><div class="res"><small>Total recaptat</small><b id="tBig">0,00 €</b></div></div></div>
+      <div class="scroll"><table><thead><tr><th>Casa</th><th style="text-align:right">Factures</th><th style="text-align:right">Pernoctacions</th><th style="text-align:right">Impost</th></tr></thead><tbody id="tRows"></tbody></table></div>
     </section>
 
     <details id="cfg">
@@ -216,6 +220,7 @@ summary{cursor:pointer;font:700 20px Fraunces,Georgia,serif}
         <div class="full"><label for="eAdr">Adreça fiscal</label><input id="eAdr"></div>
         <div><label for="rP">Núm. registre turístic Cal Pitxo</label><input id="rP"></div>
         <div><label for="rM">Núm. registre turístic Cal Miquel</label><input id="rM"></div>
+        <div><label for="eTax">Impost turístic (€ per persona i nit)</label><input id="eTax" type="number" min="0" step="0.01" placeholder="0,00"></div>
         <div class="full btns" style="margin-top:4px"><button class="btn pri" type="submit">Desar dades</button><span class="msg" id="cMsg"></span></div>
       </form>
     </details>
@@ -243,11 +248,13 @@ const today=iso(new Date());
 const SUPABASE_URL="https://ynhuveowcqwzwylxoehp.supabase.co";
 const SUPABASE_KEY="sb_publishable__BVv1XKB4orQQghaFZ2I-A_CYOfWVOO";
 // Enllaç de l'script de Google Drive (calbasso@arbecarural.cat). Buit = no es desa a Drive.
+const ADRECA_PIS="Carrer Francesc Macià, 14, Arbeca";
+const TAXA_MAX_NITS=7; // l'impost turístic de Catalunya es paga fins a 7 nits per estada
 const DRIVE_URL="https://script.google.com/macros/s/AKfycbyk03c6hDvqJBLNmL2WZoRSrn3XuDLAShwS14MMulOF8GfXvKU8es3kYfd5R371C2yhkg/exec";
 // ============================================================================================
 const dl={save:async({filename,data})=>{const b=data instanceof Blob?data:new Blob([data],{type:"text/csv;charset=utf-8"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);return{status:"saved"}}};
-const toRow=o=>({apt:o.apt,entrada:o.in,sortida:o.out,nom:o.nom,doc:o.doc,pais:o.pais,adreca:o.adreca,email:o.email,tel:o.tel,hostes:o.hostes,total:o.total,iva_inclos:o.ivaInclos});
-const fromRow=r=>({id:r.id,apt:r.apt,in:r.entrada,out:r.sortida,nom:r.nom||"",doc:r.doc||"",pais:r.pais||"",adreca:r.adreca||"",email:r.email||"",tel:r.tel||"",hostes:r.hostes||1,total:Number(r.total)||0,ivaInclos:true,factura:r.factura,dataFactura:r.data_factura});
+const toRow=o=>({apt:o.apt,entrada:o.in,sortida:o.out,nom:o.nom,doc:o.doc,pais:o.pais,adreca:o.adreca,email:o.email,tel:o.tel,hostes:o.hostes,total:o.total,iva_inclos:o.ivaInclos,taxa_pn:Number(cfg.taxa)||0});
+const fromRow=r=>({id:r.id,apt:r.apt,in:r.entrada,out:r.sortida,nom:r.nom||"",doc:r.doc||"",pais:r.pais||"",adreca:r.adreca||"",email:r.email||"",tel:r.tel||"",hostes:r.hostes||1,total:Number(r.total)||0,ivaInclos:true,factura:r.factura,dataFactura:r.data_factura,taxaPn:Number(r.taxa_pn)||0});
 let me=null;
 let db=null,bookings=[],cfg={},editing=null,pick={apt:null,a:null,b:null};
 const view={pitxo:new Date(),miquel:new Date()};
@@ -341,11 +348,13 @@ function clearForm(redraw=true){
 function calc(o){
   const n=nights(o.in,o.out),exempt=n>30,rate=exempt?0:0.10;
   const base=o.ivaInclos?o.total/(1+rate):o.total,quota=base*rate,total=base+quota;
-  return{n,exempt,rate,base:Math.round(base*100)/100,quota:Math.round(quota*100)/100,total:Math.round(total*100)/100};
+  const tRate=o.factura?(Number(o.taxaPn)||0):(Number(cfg.taxa)||0),tn=Math.max(0,Math.min(n,TAXA_MAX_NITS)),pn=(Number(o.hostes)||0)*tn,taxa=Math.round(pn*tRate*100)/100;
+  const r2=x=>Math.round(x*100)/100;
+  return{n,exempt,rate,base:r2(base),quota:r2(quota),total:r2(total),tRate,tn,pn,taxa,pagar:r2(r2(total)+taxa)};
 }
 function update(){
   const o=readForm(),c=calc(o);
-  $("sum").innerHTML=`<div class="row"><span>Estada</span><span>${c.n} nits · ${o.hostes} hostes</span></div><div class="row"><span>Base imposable</span><span>${eur(c.base)}</span></div><div class="row"><span>IVA ${c.exempt?"exempt":"10%"}</span><span>${eur(c.quota)}</span></div><div class="row tot"><span>Total</span><span>${eur(c.total)}</span></div>`;
+  $("sum").innerHTML=`<div class="row"><span>Estada</span><span>${c.n} nits · ${o.hostes} hostes</span></div><div class="row"><span>Base imposable</span><span>${eur(c.base)}</span></div><div class="row"><span>IVA ${c.exempt?"exempt":"10%"}</span><span>${eur(c.quota)}</span></div><div class="row"><span>Allotjament amb IVA</span><span>${eur(c.total)}</span></div><div class="row"><span>Impost turístic${c.tRate?` (${c.pn} pernoct. × ${eur(c.tRate)})`:""}</span><span>${c.tRate?eur(c.taxa):"—"}</span></div><div class="row tot"><span>Total a pagar</span><span>${eur(c.pagar)}</span></div>${c.tRate?"":`<p class="note">Per sumar l'impost turístic, posa l'import per persona i nit a «Dades de qui factura».</p>`}`;
   $("warn").innerHTML=c.exempt?`<div class="warn">Estada de més de 30 nits: queda fora del 10% i la factura sortirà exempta d'IVA.</div>`:(o.in&&o.out&&c.n<=0?`<div class="warn">La sortida ha de ser posterior a l'entrada.</div>`:"");
   const b=editing&&bookings.find(x=>x.id===editing);
   $("iLead").textContent=b?(b.factura?"Factura "+b.factura+" emesa el "+fmt(b.dataFactura)+".":"Reserva desada. Ja pots generar la factura."):"Desa la reserva per poder generar la factura.";
@@ -362,8 +371,10 @@ async function save(e){
   if(prev&&prev.factura&&(prev.total!==o.total||prev.in!==o.in||prev.out!==o.out)){$("fMsg").textContent="Atenció: aquesta reserva ja té factura. Si canvies l'import o les dates caldrà fer una factura rectificativa.";}
   $("save").disabled=true;
   try{
-    const q=editing?db.from("reserves").update(toRow(o)).eq("id",editing).select().single():db.from("reserves").insert(toRow(o)).select().single();
-    const{data:r,error}=await q;if(error)throw error;const nb=fromRow(r);editing=nb.id;bookings=[...bookings.filter(b=>b.id!==nb.id),nb];
+    const run=row=>editing?db.from("reserves").update(row).eq("id",editing).select().single():db.from("reserves").insert(row).select().single();
+    let{data:r,error}=await run(toRow(o));
+    if(error&&(error.code==="PGRST204"||/taxa_pn/.test(error.message||""))){const row=toRow(o);delete row.taxa_pn;({data:r,error}=await run(row))}
+    if(error)throw error;const nb=fromRow(r);editing=nb.id;bookings=[...bookings.filter(b=>b.id!==nb.id),nb];
     $("fMsg").textContent||($("fMsg").textContent="Reserva desada.");if(!$("fMsg").textContent.startsWith("Atenció"))$("fMsg").textContent="Reserva desada.";
     $("del").hidden=false;drawAll();update();
     if(pendingDni.length&&DRIVE_URL){const base=$("fMsg").textContent;$("fMsg").textContent=base+" Guardant el DNI a Drive…";try{const n=await saveDnis(nb);$("fMsg").textContent=base+" DNI guardat a Drive ("+n+" foto"+(n>1?"s":"")+").";}catch(e2){$("fMsg").textContent=base+" No s'ha pogut guardar el DNI a Drive: torna a prémer Desar per reintentar-ho.";}}
@@ -397,16 +408,18 @@ function buildPdf(b){
   doc.text("Concepte",21,y+6);doc.text("Base",150,y+6,{align:"right"});doc.text("IVA",168,y+6,{align:"right"});doc.text("Import",189,y+6,{align:"right"});
   y+=16;doc.setFont("helvetica","normal");doc.setFontSize(11);
   const reg=cfg[APTS[b.apt].reg];
-  const concept=`Allotjament turístic a ${APTS[b.apt].name}${reg?" (registre "+reg+")":""}, del ${fmt(b.in)} al ${fmt(b.out)}: ${c.n} nits, ${b.hostes} hostes.`;
+  const concept=`Allotjament turístic a ${APTS[b.apt].name}, ${ADRECA_PIS}${reg?" (registre "+reg+")":""}, del ${fmt(b.in)} al ${fmt(b.out)}: ${c.n} nits, ${b.hostes} hostes.`;
   const cl=doc.splitTextToSize(concept,112);doc.text(cl,21,y);
   doc.text(eur(c.base),150,y,{align:"right"});doc.text(c.exempt?"Exempt":"10%",168,y,{align:"right"});doc.text(eur(c.total),189,y,{align:"right"});
-  y+=cl.length*5.6+6;doc.setDrawColor(217,220,203);doc.line(18,y,192,y);y+=10;
+  y+=cl.length*5.6+4;
+  if(c.taxa>0){const tc=doc.splitTextToSize(`Impost sobre les estades en establiments turístics: ${b.hostes} persones × ${c.tn} nits × ${eur(c.tRate)}.`,112);doc.text(tc,21,y);doc.text("—",150,y,{align:"right"});doc.text("No subj.",168,y,{align:"right"});doc.text(eur(c.taxa),189,y,{align:"right"});y+=tc.length*5.6+4}
+  y+=2;doc.setDrawColor(217,220,203);doc.line(18,y,192,y);y+=10;
   const tl=(l,v,big)=>{doc.setFont("helvetica",big?"bold":"normal");doc.setFontSize(big?14:11);doc.text(l,140,y,{align:"right"});doc.text(v,189,y,{align:"right"});y+=big?9:7};
-  tl("Base imposable",eur(c.base));tl(c.exempt?"IVA (exempt)":"IVA 10%",eur(c.quota));
-  doc.setFillColor(...roofC);doc.rect(110,y-5,82,12,"F");doc.setTextColor(255,255,255);y+=3;tl("TOTAL",eur(c.total),true);doc.setTextColor(29,32,16);
+  tl("Base imposable",eur(c.base));tl(c.exempt?"IVA (exempt)":"IVA 10%",eur(c.quota));if(c.taxa>0)tl("Impost turístic",eur(c.taxa));
+  doc.setFillColor(...roofC);doc.rect(110,y-5,82,12,"F");doc.setTextColor(255,255,255);y+=3;tl("TOTAL",eur(c.pagar),true);doc.setTextColor(29,32,16);
   y+=8;doc.setFontSize(9.5);doc.setFont("helvetica","normal");doc.setTextColor(97,102,79);
   const legal=c.exempt?"Operació exempta d'IVA: arrendament d'habitatge per a una durada superior a 30 nits.":"Arrendament d'habitatge d'ús turístic per a una estada no superior a 30 nits, subjecte a IVA al tipus reduït del 10% (règim vigent des de l'1 de desembre de 2026).";
-  doc.text(doc.splitTextToSize(legal,174),18,y);
+  doc.text(doc.splitTextToSize(legal+(c.taxa>0?" L'impost turístic no forma part de la base imposable de l'IVA.":""),174),18,y);
   doc.text("Data de l'operació: del "+fmt(b.in)+" al "+fmt(b.out),18,282);
   return doc.output("blob");
 }
@@ -418,6 +431,7 @@ async function makeInvoice(){
   $("pdf").disabled=true;
   try{
     if(!b.factura){
+      {const{error:te}=await db.from("reserves").update({taxa_pn:Number(cfg.taxa)||0}).eq("id",b.id);if(!te)b.taxaPn=Number(cfg.taxa)||0;}
       const{data:num,error}=await db.rpc("emet_factura",{p_id:b.id,p_data:today});if(error)throw error;
       b.factura=num;b.dataFactura=today;setLocked(true);drawAll();renderRows();renderQ();
     }
@@ -453,7 +467,7 @@ async function saveDnis(b){
 function renderRows(){
   const list=[...bookings].sort((a,b)=>b.in.localeCompare(a.in));
   $("empty").hidden=list.length>0;
-  $("rows").innerHTML=list.map(b=>{const c=calc(b);return`<tr class="click" data-id="${esc(b.id)}"><td data-l="Casa">${APTS[b.apt]?.name||""}</td><td data-l="Client">${esc(b.nom)}</td><td data-l="Dates" style="white-space:nowrap">${fmt(b.in)} – ${fmt(b.out)}</td><td data-l="Nits">${c.n}</td><td data-l="Total" class="n">${eur(c.total)}</td><td data-l="Factura">${b.factura?`<span class="tag f">${esc(b.factura)}</span>`:`<span class="tag">Pendent</span>`}</td></tr>`}).join("");
+  $("rows").innerHTML=list.map(b=>{const c=calc(b);return`<tr class="click" data-id="${esc(b.id)}"><td data-l="Casa">${APTS[b.apt]?.name||""}</td><td data-l="Client">${esc(b.nom)}</td><td data-l="Dates" style="white-space:nowrap">${fmt(b.in)} – ${fmt(b.out)}</td><td data-l="Nits">${c.n}</td><td data-l="Total" class="n">${eur(c.pagar)}</td><td data-l="Factura">${b.factura?`<span class="tag f">${esc(b.factura)}</span>`:`<span class="tag">Pendent</span>`}</td></tr>`}).join("");
 }
 $("rows").addEventListener("click",e=>{const r=e.target.closest("tr[data-id]");if(r){const b=bookings.find(x=>x.id===r.dataset.id);if(b)loadBooking(b)}});
 
@@ -463,19 +477,32 @@ const qKey=()=>qY+"-T"+qN;
 function qData(){
   const lo=qY+"-"+pad((qN-1)*3+1)+"-01",hi=qN===4?(qY+1)+"-01-01":qY+"-"+pad(qN*3+1)+"-01";
   const inv=bookings.filter(b=>b.factura&&b.dataFactura>=lo&&b.dataFactura<hi).sort((a,b)=>(a.factura||"").localeCompare(b.factura||""));
-  const per={};for(const k in APTS)per[k]={n:0,base:0,iva:0,ex:0,tot:0};
-  inv.forEach(b=>{const c=calc(b),p=per[b.apt];if(!p)return;p.n++;if(c.exempt)p.ex+=c.base;else{p.base+=c.base;p.iva+=c.quota}p.tot+=c.total});
-  const T={n:0,base:0,iva:0,ex:0,tot:0};for(const k in per)for(const f in T)T[f]+=per[k][f];
+  const per={};for(const k in APTS)per[k]={n:0,base:0,iva:0,ex:0,tot:0,pn:0,tx:0};
+  inv.forEach(b=>{const c=calc(b),p=per[b.apt];if(!p)return;p.n++;if(c.exempt)p.ex+=c.base;else{p.base+=c.base;p.iva+=c.quota}p.tot+=c.total;p.pn+=c.pn*(c.taxa>0?1:0);p.tx+=c.taxa});
+  const T={n:0,base:0,iva:0,ex:0,tot:0,pn:0,tx:0};for(const k in per)for(const f in T)T[f]+=per[k][f];
   return{inv,per,T};
+}
+// Termini del model 303: 20 d'abril, juliol i octubre, i 30 de gener de l'any següent
+const deadIso=(y,q)=>q===4?(y+1)+"-01-30":y+"-"+pad(q*3+1)+"-20";
+function countBadge(left,y,q){
+  const start=parse(q===1?deadIso(y-1,4):deadIso(y,q-1)),end=parse(deadIso(y,q));
+  const total=Math.max(1,Math.round((end-start)/864e5)),f=Math.max(0,Math.min(1,left/total));
+  const hue=Math.round(120*f),bg=left<0?"#5c0a0a":`hsl(${hue},${60+Math.round(25*(1-f))}%,${38-Math.round(8*(1-f))}%)`;
+  const txt=left<0?"Termini vençut fa "+(-left)+" dies":left===0?"Avui és l'últim dia!":left===1?"Queda 1 dia":"Queden "+left+" dies";
+  return `<span class="count" style="background:${bg}">${txt}</span>`;
 }
 function renderQ(){
   const{inv,per,T}=qData(),sop=Number(quarters[qKey()]?.suportat)||0,res=T.iva-sop;
   $("qName").textContent=qN+"T "+qY;
-  $("qSub").textContent="Model 303 · termini fins al "+DEAD[qN]+" de "+(qN===4?qY+1:qY);
+  const dl8=deadIso(qY,qN),left=Math.round((parse(dl8)-parse(today))/864e5);
+  $("qSub").innerHTML="Model 303 · termini fins al "+fmt(dl8)+" "+countBadge(left,qY,qN);
   $("qBig").innerHTML=`<div><small>IVA repercutit</small><b>${eur(T.iva)}</b></div><div><small>IVA suportat</small><b>${eur(sop)}</b></div><div class="res"><small>${res>=0?"Resultat a ingressar":"Resultat a compensar"}</small><b>${eur(Math.abs(res))}</b></div><div><small>Facturat (IVA inclòs)</small><b>${eur(T.tot)}</b></div>`;
-  const r=(name,p,b)=>`<tr${b?' style="font-weight:700"':""}><td>${name}</td><td class="n">${p.n}</td><td class="n">${eur(p.base)}</td><td class="n">${eur(p.iva)}</td><td class="n">${eur(p.ex)}</td><td class="n">${eur(p.tot)}</td></tr>`;
+  const r=(name,p,b)=>`<tr${b?' style="font-weight:700"':""}><td>${name}</td><td class="n">${p.n}</td><td class="n">${eur(p.base+p.ex)}</td><td class="n">${eur(p.iva)}</td><td class="n">${eur(p.ex)}</td><td class="n">${eur(p.tot)}</td></tr>`;
   $("qRows").innerHTML=Object.keys(APTS).map(k=>r(APTS[k].name,per[k])).join("")+r("Total",T,1);
   $("qList").innerHTML=inv.length?inv.map(b=>{const c=calc(b);return`<tr><td data-l="Factura">${esc(b.factura)}</td><td data-l="Data">${fmt(b.dataFactura)}</td><td data-l="Casa">${APTS[b.apt]?.name||""}</td><td data-l="Client">${esc(b.nom)}</td><td data-l="Base" class="n">${eur(c.base)}</td><td data-l="IVA" class="n">${eur(c.quota)}</td></tr>`}).join(""):`<tr><td colspan="6" class="empty">Cap factura emesa aquest trimestre.</td></tr>`;
+  const tr=(name,p,b)=>`<tr${b?' style="font-weight:700"':""}><td>${name}</td><td class="n">${p.n}</td><td class="n">${p.pn}</td><td class="n">${eur(p.tx)}</td></tr>`;
+  $("tRows").innerHTML=Object.keys(APTS).map(k=>tr(APTS[k].name,per[k])).join("")+tr("Total",T,1);
+  $("tBig").textContent=eur(T.tx);
   if(document.activeElement!==$("qSop"))$("qSop").value=quarters[qKey()]?.suportat??"";
   renderDue();
 }
@@ -495,7 +522,7 @@ function qPdf(){
   doc.setFillColor(184,80,44);doc.rect(18,y-8,174,20,"F");doc.setTextColor(255,255,255);doc.setFontSize(12);doc.text(res>=0?"Resultat a ingressar":"Resultat a compensar",23,y+3);doc.setFont("helvetica","bold");doc.setFontSize(20);doc.text(eur(Math.abs(res)),187,y+4,{align:"right"});
   doc.setTextColor(29,32,16);y+=24;doc.setFontSize(11);
   const line=(l,v,b)=>{doc.setFont("helvetica",b?"bold":"normal");doc.text(l,18,y);doc.text(v,192,y,{align:"right"});y+=7};
-  line("Base imposable al 10% (casella 04)",eur(T.base));line("IVA repercutit 10% (casella 06)",eur(T.iva));line("IVA suportat deduïble",eur(sop));line("Operacions exemptes (> 30 nits)",eur(T.ex));line("Total facturat",eur(T.tot),1);
+  line("Base imposable al 10% (casella 04)",eur(T.base));line("IVA repercutit 10% (casella 06)",eur(T.iva));line("IVA suportat deduïble",eur(sop));line("Operacions exemptes (> 30 nits)",eur(T.ex));line("Total facturat",eur(T.tot),1);line("Impost turístic recaptat ("+T.pn+" pernoctacions)",eur(T.tx),1);
   y+=6;doc.setFont("helvetica","bold");doc.setFontSize(10);doc.setFillColor(230,235,210);doc.rect(18,y-5,174,8,"F");
   [["Casa",21],["Factures",100],["Base",130],["IVA",160],["Total",189]].forEach(([t,x],i)=>doc.text(t,x,y,i?{align:"right"}:{}));y+=8;doc.setFont("helvetica","normal");
   for(const k in per){const p=per[k];doc.text(APTS[k].name,21,y);doc.text(String(p.n),100,y,{align:"right"});doc.text(eur(p.base+p.ex),130,y,{align:"right"});doc.text(eur(p.iva),160,y,{align:"right"});doc.text(eur(p.tot),189,y,{align:"right"});y+=7}
@@ -516,16 +543,16 @@ $("qNext").addEventListener("click",()=>{qN++;if(qN>4){qN=1;qY++}$("qMsg").textC
 $("qForm").addEventListener("submit",async e=>{e.preventDefault();if(!db){$("qMsg").textContent="No es pot desar en aquesta vista.";return}const v=Math.round((Number($("qSop").value)||0)*100)/100;try{const{error}=await db.from("trimestres").upsert({clau:qKey(),suportat:v});if(error)throw error;quarters[qKey()]={suportat:v};$("qMsg").textContent="Desat.";renderQ()}catch(err){$("qMsg").textContent="No s'ha pogut desar."}});
 $("qCsv").addEventListener("click",async()=>{
   const{inv,per,T}=qData(),sop=Number(quarters[qKey()]?.suportat)||0,n2=x=>(Math.round(x*100)/100).toFixed(2).replace(".",","),q=s=>'"'+String(s??"").replace(/"/g,'""')+'"';
-  let csv="Resum IVA "+qN+"T "+qY+"\n\nCasa;Factures;Base 10%;IVA 10%;Base exempta;Total\n";
-  for(const k in per)csv+=[APTS[k].name,per[k].n,n2(per[k].base),n2(per[k].iva),n2(per[k].ex),n2(per[k].tot)].join(";")+"\n";
-  csv+=["Total",T.n,n2(T.base),n2(T.iva),n2(T.ex),n2(T.tot)].join(";")+"\n\nIVA repercutit;"+n2(T.iva)+"\nIVA suportat;"+n2(sop)+"\nResultat;"+n2(T.iva-sop)+"\n\nFactura;Data;Casa;Client;NIF;Base;IVA;Total\n";
+  let csv="Resum IVA "+qN+"T "+qY+"\n\nCasa;Factures;Base total;IVA 10%;Base exempta;Total;Pernoctacions;Impost turístic\n";
+  for(const k in per)csv+=[APTS[k].name,per[k].n,n2(per[k].base+per[k].ex),n2(per[k].iva),n2(per[k].ex),n2(per[k].tot),per[k].pn,n2(per[k].tx)].join(";")+"\n";
+  csv+=["Total",T.n,n2(T.base+T.ex),n2(T.iva),n2(T.ex),n2(T.tot),T.pn,n2(T.tx)].join(";")+"\n\nIVA repercutit;"+n2(T.iva)+"\nIVA suportat;"+n2(sop)+"\nResultat;"+n2(T.iva-sop)+"\n\nFactura;Data;Casa;Client;NIF;Base;IVA;Total\n";
   inv.forEach(b=>{const c=calc(b);csv+=[q(b.factura),fmt(b.dataFactura),q(APTS[b.apt]?.name),q(b.nom),q(b.doc),n2(c.base),n2(c.quota),n2(c.total)].join(";")+"\n"});
   if(!dl){$("qMsg").textContent="Aquesta vista no permet baixar fitxers.";return}
   try{await dl.save({filename:"Resum IVA "+qN+"T "+qY+".csv",data:"﻿"+csv});$("qMsg").textContent="Resum baixat."}catch(err){$("qMsg").textContent=err&&err.code==="declined"?"Descàrrega cancel·lada.":"No s'ha pogut baixar."}
 });
 
-function fillCfg(){$("eNom").value=cfg.nom||"";$("eNif").value=cfg.nif||"";$("eSer").value=cfg.serie||"F";$("eAdr").value=cfg.adreca||"";$("rP").value=cfg.rP||"";$("rM").value=cfg.rM||""}
-$("cfgForm").addEventListener("submit",async e=>{e.preventDefault();if(!db)return;const c={nom:$("eNom").value.trim(),nif:$("eNif").value.trim(),serie:$("eSer").value.trim()||"F",adreca:$("eAdr").value.trim(),rP:$("rP").value.trim(),rM:$("rM").value.trim()};try{const{error}=await db.from("config").upsert({id:1,nom:c.nom,nif:c.nif,serie:c.serie,adreca:c.adreca,reg_pitxo:c.rP,reg_miquel:c.rM});if(error)throw error;cfg=c;$("cMsg").textContent="Desat."}catch(err){$("cMsg").textContent="No s'ha pogut desar."}});
+function fillCfg(){$("eNom").value=cfg.nom||"";$("eNif").value=cfg.nif||"";$("eSer").value=cfg.serie||"F";$("eAdr").value=cfg.adreca||"";$("rP").value=cfg.rP||"";$("rM").value=cfg.rM||"";$("eTax").value=cfg.taxa||""}
+$("cfgForm").addEventListener("submit",async e=>{e.preventDefault();if(!db)return;const c={nom:$("eNom").value.trim(),nif:$("eNif").value.trim(),serie:$("eSer").value.trim()||"F",adreca:$("eAdr").value.trim(),rP:$("rP").value.trim(),rM:$("rM").value.trim(),taxa:Math.round((Number($("eTax").value)||0)*100)/100};try{const{error}=await db.from("config").upsert({id:1,nom:c.nom,nif:c.nif,serie:c.serie,adreca:c.adreca,reg_pitxo:c.rP,reg_miquel:c.rM,taxa_turistica:c.taxa});if(error){if(/taxa_turistica/.test(error.message||"")||error.code==="PGRST204"){$("cMsg").textContent="Falta executar l'SQL de l'impost turístic a Supabase.";return}throw error}cfg=c;$("cMsg").textContent="Desat.";update();renderRows();renderQ()}catch(err){$("cMsg").textContent="No s'ha pogut desar."}});
 
 $("form").addEventListener("submit",save);
 $("form").addEventListener("input",update);
@@ -659,7 +686,7 @@ async function loadAll(){
   const[r,c,t]=await Promise.all([db.from("reserves").select("*"),db.from("config").select("*").eq("id",1).maybeSingle(),db.from("trimestres").select("*")]);
   if(r.error){$("status").textContent="No s'han pogut carregar les reserves.";return}
   bookings=r.data.map(fromRow);
-  const x=c.data;cfg=x?{nom:x.nom||"",nif:x.nif||"",serie:x.serie||"F",adreca:x.adreca||"",rP:x.reg_pitxo||"",rM:x.reg_miquel||""}:{};
+  const x=c.data;cfg=x?{nom:x.nom||"",nif:x.nif||"",serie:x.serie||"F",adreca:x.adreca||"",rP:x.reg_pitxo||"",rM:x.reg_miquel||"",taxa:Number(x.taxa_turistica)||0}:{};
   if(document.activeElement?.closest?.("#cfgForm")==null)fillCfg();
   if(!x)$("cfg").open=true;
   quarters={};(t.data||[]).forEach(q=>quarters[q.clau]={suportat:Number(q.suportat)});
