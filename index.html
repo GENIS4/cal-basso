@@ -14,7 +14,7 @@
    COLOUR white ground, olive #4d5b1f dominant, terracotta roof #b8502c, sky band, ochre for selection
    TYPE Fraunces display + Figtree text
    LAYOUT laptop: title row, two houses side by side, booking panel full width under them; phone: stacked */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#14160f);--ink:light-dark(#1d2010,#eef0e4);--mute:light-dark(#61664f,#a9ae96);--sky:light-dark(#e3eef2,#1b2430);--olive:light-dark(#4d5b1f,#a7b95e);--oliveS:light-dark(#e6ebd2,#2a3115);--roof:light-dark(#b8502c,#cf6a43);--roofD:light-dark(#8f3a1d,#9c4b2b);--wall:light-dark(#f7f3ea,#23251c);--stone:light-dark(#e2dccd,#34372b);--ochre:light-dark(#e2a72e,#e9b546);--line:light-dark(#d9dccb,#3a3e2e);--red:light-dark(#a8321f,#ef7a62)}
+:root{color-scheme:light;--bg:#ffffff;--ink:#1d2010;--mute:#61664f;--sky:#e3eef2;--olive:#4d5b1f;--oliveS:#e6ebd2;--roof:#b8502c;--roofD:#8f3a1d;--wall:#f7f3ea;--stone:#e2dccd;--ochre:#e2a72e;--line:#d9dccb;--red:#a8321f}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;margin:0}
@@ -46,7 +46,7 @@ h1{font:700 clamp(34px,5vw,50px)/1.05 Fraunces,Georgia,serif;letter-spacing:-.02
 .d.st{border-radius:16px 6px 6px 16px}
 .d.en{border-radius:6px 16px 16px 6px}
 .d.sel{background:var(--ochre);color:#1d2010;font-weight:700}
-.d.rng{background:light-dark(#f3d58f,#6b5317);color:var(--ink);font-weight:600;border-radius:0}
+.d.rng{background:#f3d58f;color:var(--ink);font-weight:600;border-radius:0}
 .pickbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;background:var(--oliveS);border-radius:10px;padding:10px 12px;margin-top:10px;font-size:15px}
 .pickbar b{font-weight:700}
 .pickbar .warnx{color:var(--red);font-size:14px;flex-basis:100%}
@@ -164,8 +164,8 @@ summary{cursor:pointer;font:700 20px Fraunces,Georgia,serif}
           <div class="full"><label for="adreca">Adreça del client</label><input id="adreca"></div>
           <div><label for="email">Correu</label><input id="email" type="email"></div>
           <div><label for="tel">Telèfon</label><input id="tel" type="tel"></div>
-          <div><label for="total">Import (€)</label><input id="total" type="number" min="0" step="0.01" required></div>
-          <div style="align-self:end"><label class="chk"><input id="incl" type="checkbox" checked> L'import ja porta l'IVA inclòs</label></div>
+          <div><label for="total">Import total amb IVA (€)</label><input id="total" type="number" min="0" step="0.01" required></div>
+          <div style="align-self:end"><p class="note" style="margin:0 0 10px">L'import és el total que paga l'hoste, amb l'IVA inclòs.</p><input id="incl" type="checkbox" checked hidden></div>
         </div>
         <div class="btns">
           <button class="btn pri" type="submit" id="save">Desar reserva</button>
@@ -242,7 +242,7 @@ const SUPABASE_KEY="sb_publishable__BVv1XKB4orQQghaFZ2I-A_CYOfWVOO";
 // ============================================================================================
 const dl={save:async({filename,data})=>{const b=data instanceof Blob?data:new Blob([data],{type:"text/csv;charset=utf-8"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);return{status:"saved"}}};
 const toRow=o=>({apt:o.apt,entrada:o.in,sortida:o.out,nom:o.nom,doc:o.doc,pais:o.pais,adreca:o.adreca,email:o.email,tel:o.tel,hostes:o.hostes,total:o.total,iva_inclos:o.ivaInclos});
-const fromRow=r=>({id:r.id,apt:r.apt,in:r.entrada,out:r.sortida,nom:r.nom||"",doc:r.doc||"",pais:r.pais||"",adreca:r.adreca||"",email:r.email||"",tel:r.tel||"",hostes:r.hostes||1,total:Number(r.total)||0,ivaInclos:r.iva_inclos!==false,factura:r.factura,dataFactura:r.data_factura});
+const fromRow=r=>({id:r.id,apt:r.apt,in:r.entrada,out:r.sortida,nom:r.nom||"",doc:r.doc||"",pais:r.pais||"",adreca:r.adreca||"",email:r.email||"",tel:r.tel||"",hostes:r.hostes||1,total:Number(r.total)||0,ivaInclos:true,factura:r.factura,dataFactura:r.data_factura});
 let me=null;
 let db=null,bookings=[],cfg={},editing=null,pick={apt:null,a:null,b:null};
 const view={pitxo:new Date(),miquel:new Date()};
@@ -303,11 +303,11 @@ function goPick(){
 }
 
 const F=["apt","hostes","din","dout","nom","doc","pais","adreca","email","tel","total"];
-function readForm(){const o={};F.forEach(f=>o[f==="din"?"in":f==="dout"?"out":f]=$(f).value.trim());o.hostes=Number(o.hostes)||1;o.total=Number(o.total)||0;o.ivaInclos=$("incl").checked;return o}
+function readForm(){const o={};F.forEach(f=>o[f==="din"?"in":f==="dout"?"out":f]=$(f).value.trim());o.hostes=Number(o.hostes)||1;o.total=Number(o.total)||0;o.ivaInclos=true;return o}
 function loadBooking(b){
   editing=b.id;pick={apt:null,a:null,b:null};
   $("apt").value=b.apt;$("hostes").value=b.hostes;$("din").value=b.in;$("dout").value=b.out;
-  ["nom","doc","pais","adreca","email","tel"].forEach(f=>$(f).value=b[f]||"");$("total").value=b.total;$("incl").checked=b.ivaInclos!==false;
+  ["nom","doc","pais","adreca","email","tel"].forEach(f=>$(f).value=b[f]||"");$("total").value=b.total;$("incl").checked=true;
   $("fTitle").textContent="Reserva de "+(b.nom||"hoste");$("fLead").textContent=APTS[b.apt].name+" · "+fmt(b.in)+" – "+fmt(b.out)+(b.factura?" · factura "+b.factura:"");
   $("del").hidden=false;$("fMsg").textContent="";drawAll();update();
   $("form").scrollIntoView({behavior:"smooth",block:"start"});
