@@ -281,9 +281,10 @@ tr.click:hover td{background:var(--oliveS)}
         <div><label for="dTipus">IVA</label><select id="dTipus"><option value="21">21%</option><option value="10">10%</option><option value="4">4%</option><option value="0">0% (sense IVA)</option></select></div>
         <div><label for="dIva">Quota d'IVA (€)</label><input id="dIva" type="number" min="0" step="0.01"></div>
         <div style="align-self:end"><label class="chk"><input id="dInv" type="checkbox"> La factura no porta IVA perquè és «inversió del subjecte passiu»</label></div>
-        <div class="full btns" style="margin-top:4px"><button class="btn pri" type="submit">Afegir despesa</button><span class="msg" id="dMsg"></span></div>
+        <div class="full dnibox" style="margin:4px 0 0"><button class="btn roofb" type="button" id="dFileBtn">📎 Adjuntar justificant (PDF o foto)</button><span id="dFileInfo">La factura d'Airbnb, Booking, neteja… Es guarda a Drive, a la carpeta Despeses del mes.</span><input type="file" id="dFile" accept="application/pdf,image/*" hidden></div>
+        <div class="full btns" style="margin-top:4px"><button class="btn pri" type="submit" id="dSave">Afegir despesa</button><span class="msg" id="dMsg"></span></div>
       </form>
-      <div class="scroll" style="margin-top:12px"><table class="stack"><thead><tr><th>Data</th><th>Proveïdor</th><th>Concepte</th><th>Casa</th><th style="text-align:right">Base</th><th style="text-align:right">IVA</th><th></th></tr></thead><tbody id="dRows"></tbody></table></div>
+      <div class="scroll" style="margin-top:12px"><table class="stack"><thead><tr><th>Data</th><th>Proveïdor</th><th>Concepte</th><th>Casa</th><th style="text-align:right">Base</th><th style="text-align:right">IVA</th><th>Justificant</th><th></th></tr></thead><tbody id="dRows"></tbody></table></div>
       <p class="note">Inversió del subjecte passiu: quan Airbnb o Booking no et cobren IVA perquè tens número d'IVA europeu (ROI). Marca la casella i posa el 21%: la web suma aquest IVA alhora al repercutit i al suportat, i no pagues res de més. Confirma amb la gestoria quin és el teu cas.</p>
       <form class="qsup" id="qForm"><div><label for="qSop">Altre IVA suportat, a mà (€)</label><input id="qSop" type="number" min="0" step="0.01" placeholder="0,00"></div><button class="btn" type="submit">Desar</button><span class="msg" id="qMsg"></span></form>
       <h4 class="part">3. Per presentar el model 303</h4>
@@ -718,16 +719,38 @@ $("dIva").addEventListener("input",()=>$("dIva").dataset.touched="1");
 const DAPT={comu:"Les dues",pitxo:"Cal Pitxo",miquel:"Cal Miquel"};
 function renderDesp(){
   const L=dQuarter();$("dSub").textContent="Factures que reps al "+qN+"T "+qY+": comissions d'Airbnb i Booking, neteja, subministraments… L'IVA se suma sol al resum del trimestre.";
-  $("dRows").innerHTML=L.length?L.map(d=>`<tr><td data-l="Data">${fmt(d.data)}</td><td data-l="Proveïdor">${esc(d.proveidor||"")}</td><td data-l="Concepte">${esc(d.concepte||"")}${d.inversio?' <span class="tag">inversió</span>':""}</td><td data-l="Casa">${DAPT[d.apt]||""}</td><td data-l="Base" class="n">${eur(Number(d.base))}</td><td data-l="IVA" class="n">${eur(Number(d.iva))} (${Number(d.tipus_iva)}%)</td><td><button class="btn del" type="button" data-drm="${esc(d.id)}" style="padding:4px 10px;min-height:32px">Treure</button></td></tr>`).join(""):`<tr><td colspan="7" class="empty">Cap despesa registrada en aquest trimestre.</td></tr>`;
+  $("dRows").innerHTML=L.length?L.map(d=>`<tr><td data-l="Data">${fmt(d.data)}</td><td data-l="Proveïdor">${esc(d.proveidor||"")}</td><td data-l="Concepte">${esc(d.concepte||"")}${d.inversio?' <span class="tag">inversió</span>':""}</td><td data-l="Casa">${DAPT[d.apt]||""}</td><td data-l="Base" class="n">${eur(Number(d.base))}</td><td data-l="IVA" class="n">${eur(Number(d.iva))} (${Number(d.tipus_iva)}%)</td><td data-l="Justificant">${d.justificant?`<a href="${esc(d.justificant)}" target="_blank" rel="noopener">📎 Veure</a>`:`<button class="btn" type="button" data-djust="${esc(d.id)}" style="padding:4px 10px;min-height:32px">📎 Adjuntar</button>`}</td><td><button class="btn del" type="button" data-drm="${esc(d.id)}" style="padding:4px 10px;min-height:32px">Treure</button></td></tr>`).join(""):`<tr><td colspan="8" class="empty">Cap despesa registrada en aquest trimestre.</td></tr>`;
   $("dBig").textContent=eur(L.filter(d=>!d.inversio).reduce((a,d)=>a+Number(d.iva),0));
 }
+// Justificants de les despeses: es guarden a Drive a Factures/<any>/<mes>/Despeses/
+let dFile=null,dJustFor=null;
+$("dFileBtn").addEventListener("click",()=>{dJustFor=null;$("dFile").click()});
+const fileExt=f=>/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name)?".pdf":".jpg";
+async function justBlob(f){if(fileExt(f)===".pdf")return f;try{return await photoJpeg(f)}catch(_){return f}}
+async function saveJust(d,f){
+  if(!DRIVE_URL)throw new Error("drive");
+  const blob=await justBlob(f),nom=safeName(d.data+" "+(d.proveidor||"")+" "+(d.concepte||"")+" "+eur(Number(d.iva)))+fileExt(f);
+  const j=await driveSave([...monthPath(d.data),"Despeses"],nom,blob);const url=j&&j.url||null;
+  if(url){const{error}=await db.from("despeses").update({justificant:url}).eq("id",d.id);if(!error)d.justificant=url;else return"col"}
+  return"ok"}
+const justMsg=r=>r==="col"?" Justificant guardat a Drive (falta executar l'SQL nou per veure'n l'enllaç aquí).":" Justificant guardat a Drive.";
+$("dFile").addEventListener("change",async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
+  if(f.size>40e6){$("dMsg").textContent="El fitxer és massa gran (màxim 40 MB).";return}
+  if(dJustFor){const d=despeses.find(x=>x.id===dJustFor);dJustFor=null;if(!d)return;$("dMsg").textContent="Guardant el justificant a Drive…";
+    try{const r=await saveJust(d,f);$("dMsg").textContent=justMsg(r).trim();renderQ()}catch(_){$("dMsg").textContent="No s'ha pogut guardar el justificant a Drive. Torna-ho a provar."}return}
+  dFile=f;$("dFileInfo").textContent="📎 "+f.name+" · es guardarà a Drive quan premis «Afegir despesa».";});
 $("dForm").addEventListener("submit",async e=>{e.preventDefault();if(!db)return;autoIva();
   const row={data:$("dData").value,proveidor:$("dProv").value.trim(),concepte:$("dCon").value,apt:$("dApt").value,base:Math.round((Number($("dBase").value)||0)*100)/100,tipus_iva:Number($("dTipus").value),iva:Math.round((Number($("dIva").value)||0)*100)/100,inversio:$("dInv").checked};
   const{data,error}=await db.from("despeses").insert(row).select().single();
   if(error){$("dMsg").textContent=/despeses/.test(error.message||"")||error.code==="PGRST205"?"Falta executar l'SQL de les millores a Supabase.":"No s'ha pogut desar.";return}
-  despeses.push(data);$("dMsg").textContent="Despesa afegida.";$("dBase").value="";$("dIva").value="";delete $("dIva").dataset.touched;$("dProv").value="";$("dInv").checked=false;renderQ();
+  despeses.push(data);$("dMsg").textContent="Despesa afegida.";renderQ();
+  if(dFile){const f=dFile;dFile=null;$("dFileInfo").textContent="La factura d'Airbnb, Booking, neteja… Es guarda a Drive, a la carpeta Despeses del mes.";$("dSave").disabled=true;$("dMsg").textContent="Despesa afegida. Guardant el justificant a Drive…";
+    try{const r=await saveJust(data,f);$("dMsg").textContent="Despesa afegida."+justMsg(r)}catch(_){$("dMsg").textContent="Despesa afegida, però el justificant no s'ha pogut guardar a Drive. Prem «📎 Adjuntar» a la llista per tornar-ho a provar."}
+    $("dSave").disabled=false}
+  $("dBase").value="";$("dIva").value="";delete $("dIva").dataset.touched;$("dProv").value="";$("dInv").checked=false;renderQ();
 });
-$("dRows").addEventListener("click",async e=>{const b=e.target.closest("[data-drm]");if(!b)return;if(b.dataset.ok!=="1"){b.dataset.ok="1";b.textContent="Segur?";return}
+$("dRows").addEventListener("click",async e=>{const ja=e.target.closest("[data-djust]");if(ja){dJustFor=ja.dataset.djust;$("dFile").click();return}
+  const b=e.target.closest("[data-drm]");if(!b)return;if(b.dataset.ok!=="1"){b.dataset.ok="1";b.textContent="Segur?";return}
   const{error}=await db.from("despeses").delete().eq("id",b.dataset.drm);if(error){$("dMsg").textContent="No s'ha pogut treure.";return}despeses=despeses.filter(d=>d.id!==b.dataset.drm);renderQ()});
 // Càlcul de l'IVA del trimestre: repercutit (factures) + autoliquidat (inversió) i suportat (despeses + manual + autoliquidat)
 function qVat(T){const L=dQuarter(),man=Number(quarters[qKey()]?.suportat)||0,sopD=L.filter(d=>!d.inversio).reduce((a,d)=>a+Number(d.iva),0),inv=L.filter(d=>d.inversio).reduce((a,d)=>a+Number(d.iva),0),invBase=L.filter(d=>d.inversio).reduce((a,d)=>a+Number(d.base),0),baseD=L.filter(d=>!d.inversio).reduce((a,d)=>a+Number(d.base),0);

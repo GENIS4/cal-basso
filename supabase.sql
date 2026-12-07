@@ -209,6 +209,8 @@ create table if not exists despeses(
   inversio  boolean default false,        -- inversió del subjecte passiu (l'IVA l'autoliquides tu)
   creat     timestamptz default now()
 );
+-- Enllaç al justificant (PDF o foto) desat a Google Drive
+alter table despeses add column if not exists justificant text;
 alter table despeses enable row level security;
 revoke all on despeses from anon;
 grant select, insert, update, delete on despeses to authenticated;
