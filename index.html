@@ -176,7 +176,7 @@ summary{cursor:pointer;font:700 20px Fraunces,Georgia,serif}
         <div class="grid">
           <div><label for="apt">Apartament</label><select id="apt"><option value="pitxo">Cal Pitxo</option><option value="miquel">Cal Miquel</option></select></div>
           <div><label for="hostes">Nombre d'hostes</label><input id="hostes" type="number" min="1" value="2"></div>
-          <div><label for="menors">Menors de 16 anys (no paguen l'impost turístic)</label><input id="menors" type="number" min="0" value="0"></div>
+          <div><label for="menors">Hostes de 16 anys o menys (no paguen l'impost turístic)</label><input id="menors" type="number" min="0" value="0"></div>
           <div><label for="din">Entrada</label><input id="din" type="date" required></div>
           <div><label for="dout">Sortida</label><input id="dout" type="date" required></div>
           <div class="full"><label for="nom">Client que paga (surt a la factura)</label><input id="nom" required></div>
@@ -241,7 +241,7 @@ summary{cursor:pointer;font:700 20px Fraunces,Georgia,serif}
       <form class="qsup" id="qForm"><div><label for="qSop">IVA suportat deduïble (€)</label><input id="qSop" type="number" min="0" step="0.01" placeholder="0,00"></div><button class="btn" type="submit">Desar</button><button class="btn roofb" type="button" id="qPdf">Resum en PDF</button><button class="btn" type="button" id="qCsv">Baixar CSV</button><span class="msg" id="qMsg"></span></form>
       <p class="note">Compta les factures per la data d'expedició. L'IVA suportat és el de les despeses dels pisos (neteja, subministraments, reparacions) amb factura a nom teu. Al model 303, la base del 10% va a la casella 04 i la quota a la 06. Repassa-ho amb la gestoria abans de presentar-lo.</p>
       <div class="scroll" style="margin-top:14px"><table class="stack"><thead><tr><th>Factura</th><th>Data</th><th>Casa</th><th>Client</th><th style="text-align:right">Base</th><th style="text-align:right">IVA</th></tr></thead><tbody id="qList"></tbody></table></div>
-      <div class="qhead" style="margin-top:30px"><div><h3>Impost turístic del trimestre</h3><p class="sub">Impost sobre les estades en establiments turístics · per persona i nit, fins a 7 nits per estada</p></div><div class="qbig" style="margin:0"><div class="res"><small>Total recaptat</small><b id="tBig">0,00 €</b></div></div></div>
+      <div class="qhead" style="margin-top:30px"><div><h3>Impost turístic del trimestre</h3><p class="sub">Impost sobre les estades en establiments turístics (ET4, habitatge d'ús turístic) · per persona i nit, màxim 7 nits per estada · exempts: 16 anys o menys</p></div><div class="qbig" style="margin:0"><div class="res"><small>Total recaptat</small><b id="tBig">0,00 €</b></div></div></div>
       <div class="scroll"><table><thead><tr><th>Casa</th><th style="text-align:right">Factures</th><th style="text-align:right">Pernoctacions</th><th style="text-align:right">Impost</th></tr></thead><tbody id="tRows"></tbody></table></div>
     </section>
 
@@ -255,7 +255,7 @@ summary{cursor:pointer;font:700 20px Fraunces,Georgia,serif}
         <div class="full"><label for="eAdr">Adreça fiscal</label><input id="eAdr"></div>
         <div><label for="rP">Núm. registre turístic Cal Pitxo</label><input id="rP"></div>
         <div><label for="rM">Núm. registre turístic Cal Miquel</label><input id="rM"></div>
-        <div><label for="eTax">Impost turístic (€ per persona i nit)</label><input id="eTax" type="number" min="0" step="0.01" placeholder="0,00"></div>
+        <div><label for="eTax">Impost turístic manual (€ per persona i nit)</label><input id="eTax" type="number" min="0" step="0.01" placeholder="Buit = tarifa oficial ET4"><p class="note" style="margin:4px 0 0">Deixa-ho buit: la web aplica sola la tarifa oficial (1,75 € fins al 31/03/2027 i 2,50 € des de l'1/04/2027).</p></div>
         <div class="full btns" style="margin-top:4px"><button class="btn pri" type="submit">Desar dades</button><span class="msg" id="cMsg"></span></div>
       </form>
     </details>
@@ -284,11 +284,16 @@ const SUPABASE_URL="https://ynhuveowcqwzwylxoehp.supabase.co";
 const SUPABASE_KEY="sb_publishable__BVv1XKB4orQQghaFZ2I-A_CYOfWVOO";
 // Enllaç de l'script de Google Drive (calbasso@arbecarural.cat). Buit = no es desa a Drive.
 const ADRECA_PIS="Carrer Francesc Macià, 14, Arbeca";
-const TAXA_MAX_NITS=7; // l'impost turístic de Catalunya es paga fins a 7 nits per estada
+const TAXA_MAX_NITS=7; // Llei 5/2017 art. 33.1: màxim 7 nits per persona i estada continuada al mateix establiment
+// Tarifa oficial ET4 (habitatge d'ús turístic, fora de Barcelona ciutat), € per persona i nit. Llei 2/2026 (art. 34.1).
+// Es revisa cada mes. [data d'inici, import]
+const TAXA_ET4=[["2026-04-01",1.75],["2027-04-01",2.50]];
+const taxaOficial=d=>{let v=TAXA_ET4[0][1];for(const[f,x]of TAXA_ET4)if(d>=f)v=x;return v};
+const addDays=(d,k)=>{const t=parse(d);t.setDate(t.getDate()+k);return iso(t)};
 const DRIVE_URL="https://script.google.com/macros/s/AKfycbyk03c6hDvqJBLNmL2WZoRSrn3XuDLAShwS14MMulOF8GfXvKU8es3kYfd5R371C2yhkg/exec";
 // ============================================================================================
 const dl={save:async({filename,data})=>{const b=data instanceof Blob?data:new Blob([data],{type:"text/csv;charset=utf-8"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);return{status:"saved"}}};
-const toRow=o=>({apt:o.apt,entrada:o.in,sortida:o.out,nom:o.nom,doc:o.doc,pais:o.pais,adreca:o.adreca,email:o.email,tel:o.tel,hostes:o.hostes,menors:o.menors||0,total:o.total,iva_inclos:o.ivaInclos,taxa_pn:Number(cfg.taxa)||0});
+const toRow=o=>({apt:o.apt,entrada:o.in,sortida:o.out,nom:o.nom,doc:o.doc,pais:o.pais,adreca:o.adreca,email:o.email,tel:o.tel,hostes:o.hostes,menors:o.menors||0,total:o.total,iva_inclos:o.ivaInclos,taxa_pn:calc(o).tRate});
 const fromRowReg=r=>({contracte:r.contracte||null,dataContracte:r.data_contracte||null,horaIn:r.hora_in||null,horaOut:r.hora_out||null,pagament:r.pagament||null,habitacions:r.habitacions||null,internet:!!r.internet});
 const fromRow=r=>({...fromRowReg(r),id:r.id,apt:r.apt,in:r.entrada,out:r.sortida,nom:r.nom||"",doc:r.doc||"",pais:r.pais||"",adreca:r.adreca||"",email:r.email||"",tel:r.tel||"",hostes:r.hostes||1,menors:r.menors||0,total:Number(r.total)||0,ivaInclos:true,factura:r.factura,dataFactura:r.data_factura,taxaPn:Number(r.taxa_pn)||0});
 let me=null;
@@ -384,13 +389,17 @@ function clearForm(redraw=true){
 function calc(o){
   const n=nights(o.in,o.out),exempt=n>30,rate=exempt?0:0.10;
   const base=o.ivaInclos?o.total/(1+rate):o.total,quota=base*rate,total=base+quota;
-  const tRate=o.factura?(Number(o.taxaPn)||0):(Number(cfg.taxa)||0),tn=Math.max(0,Math.min(n,TAXA_MAX_NITS)),pay=Math.max(0,(Number(o.hostes)||0)-(Number(o.menors)||0)),pn=pay*tn,taxa=Math.round(pn*tRate*100)/100;
+  const tn=Math.max(0,Math.min(n,TAXA_MAX_NITS)),pay=Math.max(0,(Number(o.hostes)||0)-(Number(o.menors)||0)),pn=pay*tn;
+  // Sense factura: tarifa oficial de cada nit (o l'import manual de «Dades de qui factura»). Amb factura: la que es va aplicar.
+  let perNits=0;for(let k=0;k<tn;k++)perNits+=Number(cfg.taxa)>0?Number(cfg.taxa):taxaOficial(addDays(o.in,k));
+  const tRate=o.factura?(Number(o.taxaPn)||0):(tn?Math.round(perNits/tn*100)/100:taxaOficial(o.in||today));
+  const taxa=o.factura?Math.round(pn*tRate*100)/100:Math.round(pay*perNits*100)/100;
   const r2=x=>Math.round(x*100)/100;
   return{n,exempt,rate,base:r2(base),quota:r2(quota),total:r2(total),tRate,tn,pay,pn,taxa,pagar:r2(r2(total)+taxa)};
 }
 function update(){
   const o=readForm(),c=calc(o);
-  $("sum").innerHTML=`<div class="row"><span>Estada</span><span>${c.n} nits · ${o.hostes} hostes</span></div><div class="row"><span>Base imposable</span><span>${eur(c.base)}</span></div><div class="row"><span>IVA ${c.exempt?"exempt":"10%"}</span><span>${eur(c.quota)}</span></div><div class="row"><span>Allotjament amb IVA</span><span>${eur(c.total)}</span></div><div class="row"><span>Impost turístic${c.tRate?` (${c.pn} pernoct. × ${eur(c.tRate)})`:""}</span><span>${c.tRate?eur(c.taxa):"—"}</span></div><div class="row tot"><span>Total a pagar</span><span>${eur(c.pagar)}</span></div>${c.tRate?"":`<p class="note">Per sumar l'impost turístic, posa l'import per persona i nit a «Dades de qui factura».</p>`}`;
+  $("sum").innerHTML=`<div class="row"><span>Estada</span><span>${c.n} nits · ${o.hostes} hostes</span></div><div class="row"><span>Base imposable</span><span>${eur(c.base)}</span></div><div class="row"><span>IVA ${c.exempt?"exempt":"10%"}</span><span>${eur(c.quota)}</span></div><div class="row"><span>Allotjament amb IVA</span><span>${eur(c.total)}</span></div><div class="row"><span>Impost turístic${c.tRate?` (${c.pn} pernoct. × ${eur(c.tRate)})`:""}</span><span>${c.tRate?eur(c.taxa):"—"}</span></div><div class="row tot"><span>Total a pagar</span><span>${eur(c.pagar)}</span></div>`;
   $("warn").innerHTML=c.exempt?`<div class="warn">Estada de més de 30 nits: queda fora del 10% i la factura sortirà exempta d'IVA.</div>`:(o.in&&o.out&&c.n<=0?`<div class="warn">La sortida ha de ser posterior a l'entrada.</div>`:"");
   const b=editing&&bookings.find(x=>x.id===editing);
   $("iLead").textContent=b?(b.factura?"Factura "+b.factura+" emesa el "+fmt(b.dataFactura)+".":"Reserva desada. Ja pots generar la factura."):"Desa la reserva per poder generar la factura.";
@@ -449,7 +458,7 @@ function buildPdf(b){
   const cl=doc.splitTextToSize(concept,112);doc.text(cl,21,y);
   doc.text(eur(c.base),150,y,{align:"right"});doc.text(c.exempt?"Exempt":"10%",168,y,{align:"right"});doc.text(eur(c.total),189,y,{align:"right"});
   y+=cl.length*5.6+4;
-  if(c.taxa>0){const tc=doc.splitTextToSize(`Impost sobre les estades en establiments turístics: ${c.pay} persones × ${c.tn} nits × ${eur(c.tRate)}${b.menors?` (${b.menors} menor${b.menors>1?"s":""} de 16 anys exempt${b.menors>1?"s":""})`:""}.`,112);doc.text(tc,21,y);doc.text("—",150,y,{align:"right"});doc.text("No subj.",168,y,{align:"right"});doc.text(eur(c.taxa),189,y,{align:"right"});y+=tc.length*5.6+4}
+  if(c.taxa>0){const tc=doc.splitTextToSize(`Impost sobre les estades en establiments turístics: ${c.pay} persones × ${c.tn} nits × ${eur(c.tRate)}${b.menors?` (${b.menors} hoste${b.menors>1?"s":""} de 16 anys o menys exempt${b.menors>1?"s":""})`:""}.`,112);doc.text(tc,21,y);doc.text("—",150,y,{align:"right"});doc.text("No subj.",168,y,{align:"right"});doc.text(eur(c.taxa),189,y,{align:"right"});y+=tc.length*5.6+4}
   y+=2;doc.setDrawColor(217,220,203);doc.line(18,y,192,y);y+=10;
   const tl=(l,v,big)=>{doc.setFont("helvetica",big?"bold":"normal");doc.setFontSize(big?14:11);doc.text(l,140,y,{align:"right"});doc.text(v,189,y,{align:"right"});y+=big?9:7};
   tl("Base imposable",eur(c.base));tl(c.exempt?"IVA (exempt)":"IVA 10%",eur(c.quota));if(c.taxa>0)tl("Impost turístic",eur(c.taxa));
@@ -468,7 +477,7 @@ async function makeInvoice(){
   $("pdf").disabled=true;
   try{
     if(!b.factura){
-      {const{error:te}=await db.from("reserves").update({taxa_pn:Number(cfg.taxa)||0}).eq("id",b.id);if(!te)b.taxaPn=Number(cfg.taxa)||0;}
+      {const tr=calc(b).tRate;const{error:te}=await db.from("reserves").update({taxa_pn:tr}).eq("id",b.id);if(!te)b.taxaPn=tr;}
       const{data:num,error}=await db.rpc("emet_factura",{p_id:b.id,p_data:today});if(error)throw error;
       b.factura=num;b.dataFactura=today;setLocked(true);drawAll();renderRows();renderQ();
     }
