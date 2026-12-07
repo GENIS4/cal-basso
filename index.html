@@ -430,7 +430,7 @@ function photoJpeg(file){return new Promise((ok,ko)=>{const img=new Image();img.
 async function saveDnis(b){
   if(!pendingDni.length||!DRIVE_URL)return"";
   const list=pendingDni;let n=0;
-  for(let i=0;i<list.length;i++){const nom=safeName(b.in+" "+b.nom+(list.length>1?" ("+(i+1)+")":""))+".jpg";await driveSave([...monthPath(b.in),"DNIs"],nom,list[i]);n++}
+  for(let i=0;i<list.length;i++){const nom=safeName(b.nom+(list.length>1?" ("+(i+1)+")":""))+".jpg";await driveSave([...monthPath(b.in),"DNIs"],nom,list[i]);n++}
   pendingDni=[];$("dniInfo").textContent="Fotos del DNI guardades a Drive.";
   return n;
 }
