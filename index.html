@@ -560,7 +560,7 @@ function findAddress(text){
   const out=[];
   const rest=L[i].replace(/.*(DOMICILIO|ADRESSE|INDIRIZZO[^:]*|ANSCHRIFT|ADDRESS|MORADA|ADRES[A-Z]*)[:\s\/]*/i,"");if(rest.length>3&&rest!==L[i]&&!LAB.test(plain(rest)))out.push(title(rest));
   for(let j=i+1;j<L.length&&out.length<3;j++){const l=L[j],u=plain(l);
-    if(/LUGAR|NACIM|HIJO|EQUIPO|<<|^[ACI][A-Z<][A-Z<]{3}|TAILLE|SIGNAT|DELIVR|LUOGO|COMUNE|ESTADO|STATURA|GROSSE|AUGENF|BEHORDE|EMISSION|RILASC|SCADENZ|DATA |DATE |FECHA/.test(u))break;
+    if(/LUGAR|NACIM|HIJO|EQUIPO|<<|^[ACI][A-Z<][A-Z<]{3}|TAILLE|SIGNAT|DELIVR|LUOGO|COMUNE|ESTADO|STATURA|GRO(SS|ß)E|GRÖSSE|AUGENF|BEHORDE|EMISSION|RILASC|SCADENZ|DATA |DATE |FECHA/.test(u))break;
     if(l.replace(/[^\p{L}\d]/gu,"").length<3)continue;
     out.push(title(l.replace(/^[^\p{L}\d]+|[^\p{L}\d.)]+$/gu,"")));}
   return out.join(", ");
