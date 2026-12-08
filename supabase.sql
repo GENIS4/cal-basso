@@ -374,7 +374,8 @@ begin
     raise exception 'FORM: viatgers';
   end if;
   v_t := p_viatgers -> 0;
-  if coalesce(trim(v_t ->> 'nom'), '') = '' or coalesce(trim(v_t ->> 'c1'), '') = '' or coalesce(trim(v_t ->> 'doc'), '') = '' then
+  if coalesce(trim(v_t ->> 'nom'), '') = '' or coalesce(trim(v_t ->> 'c1'), '') = '' or coalesce(trim(v_t ->> 'doc'), '') = ''
+     or coalesce(trim(v_t ->> 'email'), '') !~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]{2,}$' then
     raise exception 'FORM: falten dades';
   end if;
   perform pg_advisory_xact_lock(4243);
