@@ -48,6 +48,7 @@ h1{font:700 clamp(34px,5vw,50px)/1.05 Fraunces,Georgia,serif;letter-spacing:-.02
 .d.sel{background:var(--ochre);color:#1d2010;font-weight:700}
 .d.rng{background:#f3d58f;color:var(--ink);font-weight:600;border-radius:0}
 .dnibox{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;background:var(--oliveS);border:2px dashed var(--olive);border-radius:12px;padding:12px 14px;margin:0 0 16px}
+.dnibox.flash{animation:flash 2.4s}@keyframes flash{0%,60%{background:#f6d77a}100%{background:var(--oliveS)}}
 .flh{flex:1 1 100%;display:flex;flex-direction:column;gap:2px}.dnibox .flh span{flex:none}
 .fl{flex:1 1 100%;margin-top:4px}.fl>b{font-size:14px}
 .flr{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px}.flr input{flex:1 1 14em;font-size:13px;padding:8px 10px;min-height:38px}
@@ -216,7 +217,7 @@ tr.click:hover td{background:var(--oliveS)}
           <div class="full"><label for="adreca">Adreça del client</label><input id="adreca"></div>
           <div><label for="email">Correu</label><input id="email" type="email"></div>
           <div><label for="tel">Telèfon</label><input id="tel" type="tel"></div>
-          <div><label for="total">Import de l'allotjament amb IVA (€)</label><input id="total" type="number" min="0" step="0.01" required></div>
+          <div><label for="total">Import de l'allotjament amb IVA (€)</label><input id="total" type="number" min="0" step="0.01"></div>
           <div style="align-self:end"><p class="note" style="margin:0 0 10px">L'import de l'allotjament, amb l'IVA inclòs.</p><input id="incl" type="checkbox" checked hidden></div>
           <div class="full"><label>Línies extra a la factura (neteja, altres serveis) · import amb l'IVA inclòs</label><div id="exList"></div><button class="btn" type="button" id="addEx" style="margin-top:6px">+ Afegir línia extra</button></div>
         </div>
@@ -412,8 +413,10 @@ function goPick(){
     $("fLead").textContent="Dates canviades: del "+fmt(a)+" al "+fmt(b)+" ("+nights(a,b)+" nits) a "+APTS[apt].name+". Prem «Desar reserva» per guardar el canvi.";
     drawAll();update();openBooking();return}
   clearForm(false);$("apt").value=apt;$("din").value=a;$("dout").value=b;
-  $("fTitle").textContent="Nova reserva · "+APTS[apt].name;$("fLead").textContent="Del "+fmt(a)+" al "+fmt(b)+" ("+nights(a,b)+" nits). Omple les dades de l'hoste i desa la reserva.";
-  drawAll();update();openBooking();setTimeout(()=>$("nom").focus({preventScroll:true}),400);
+  $("fTitle").textContent="Nova reserva · "+APTS[apt].name;$("fLead").textContent="Del "+fmt(a)+" al "+fmt(b)+" ("+nights(a,b)+" nits).";
+  drawAll();update();openBooking();
+  // Es desa de seguida (sense dades del client) per tenir l'enllaç del formulari d'aquesta reserva
+  save({preventDefault(){}}).then(()=>{if(editing){$("fMsg").textContent="✅ Reserva desada. Envia l'enllaç del formulari al client: quan l'ompli, les dades apareixeran aquí soles.";formKey="";renderFormBox();const fb=$("formBox");fb.classList.add("flash");setTimeout(()=>fb.classList.remove("flash"),2500)}});
 }
 
 const F=["apt","hostes","menors","din","dout","nom","doc","pais","adreca","email","tel","total"];
@@ -611,8 +614,8 @@ function shareRow(url,label){const m=formMsg(url);return`<div class="fl"><b>${la
 let formKey="";
 function renderFormBox(){const b=editing&&bookings.find(x=>x.id===editing),key=b?b.id+"|"+b.token+"|"+b.formRebut:"gen";if(key===formKey&&$("formBox").innerHTML)return;formKey=key;
   if(b&&b.token){const st=b.formRebut?`✅ El client va omplir el formulari el ${fmt(b.formRebut.slice(0,10))} a les ${new Date(b.formRebut).toLocaleTimeString("ca-ES",{hour:"2-digit",minute:"2-digit"})}.`:"Encara no l'ha omplert.";
-    $("formBox").innerHTML=`<div class="flh"><b>📨 Formulari per al client d'aquesta reserva</b><span>${st} Les dades omplen soles la reserva i el registre de viatgers.</span></div>${shareRow(FORM_URL+"?r="+b.token,"Enllaç d'aquesta reserva (ja porta la casa i les dates)")}`}
-  else $("formBox").innerHTML=`<div class="flh"><b>📨 Formulari per als hostes</b><span>Envia l'enllaç per WhatsApp, per correu o pel xat d'Airbnb. Quan l'omplin, la reserva es crea sola (o s'omple la que ja tinguis amb la mateixa casa i les mateixes dates).</span></div>${shareRow(FORM_URL+"?casa=pitxo","Cal Pitxo")}${shareRow(FORM_URL+"?casa=miquel","Cal Miquel")}`}
+    $("formBox").innerHTML=`<div class="flh"><b>📨 Formulari per al client d'aquesta reserva</b><span>${st} Les dades omplen soles la reserva i el registre de viatgers.</span></div>${shareRow(FORM_URL+"?r="+b.token,"Enllaç únic d'aquesta reserva ("+APTS[b.apt].name+", "+fmt(b.in)+" – "+fmt(b.out)+")")}`}
+  else $("formBox").innerHTML=`<div class="flh"><b>📨 Formulari per al client</b><span>Marca l'entrada i la sortida al calendari de la casa i prem «Continuar». La reserva es desa sola i aquí et sortirà l'enllaç d'aquesta reserva per enviar-lo per WhatsApp, per correu o pel xat d'Airbnb. Cada client té el seu enllaç.</span></div>`}
 $("formBox").addEventListener("click",async e=>{const b=e.target.closest("[data-copy]");if(!b)return;const u=b.dataset.copy;
   try{await navigator.clipboard.writeText(u)}catch(_){const i=b.parentNode.querySelector("input");i.select();document.execCommand("copy")}
   const t=b.textContent;b.textContent="✅ Copiat";setTimeout(()=>b.textContent=t,1500)});

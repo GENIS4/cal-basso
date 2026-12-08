@@ -194,7 +194,7 @@ $("f").addEventListener("submit",async e=>{
   const today=new Date().toISOString().slice(0,10);$("ent").min=today;$("sor").min=today;
   travs[0].nac="";render();
   try{const j=await rpc("formulari_info",{p_token:TOKEN});resp=j&&j.responsable||"";
-    if(TOKEN){if(j&&j.reserva)fixed=j.reserva;else{$("msg").textContent=T[L].eLink;$("send").disabled=true}}
+    if(j&&j.reserva)fixed=j.reserva;else{$("f").hidden=true;$("done").hidden=false;$("done").innerHTML="<b>Cal Bassó</b><span>"+esc(T[L].eLink)+"</span>"}
     if(fixed&&fixed.hostes>1&&travs.length===1)for(let k=1;k<Math.min(fixed.hostes,12);k++)travs.push({same:true});
     readTravs();render();}catch(_){}
 })();

@@ -32,6 +32,8 @@ begin
     raise exception 'FORM: falten dades';
   end if;
   perform pg_advisory_xact_lock(4243);
+  -- Cada client té l'enllaç de la seva reserva: sense enllaç vàlid no es desa res
+  if p_token is null then raise exception 'FORM: enllaç'; end if;
   if p_token is not null then
     select id, factura, entrada into v_id, v_fac, v_ent from reserves where form_token = p_token for update;
     if not found then raise exception 'FORM: enllaç'; end if;
