@@ -13,11 +13,11 @@
 :root{color-scheme:light;--bg:#fff;--ink:#1d2010;--mute:#61664f;--sky:#e3eef2;--olive:#4d5b1f;--oliveS:#e6ebd2;--roof:#b8502c;--wall:#f7f3ea;--line:#d9dccb;--red:#a8321f}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--wall);color:var(--ink);font:17px/1.5 Figtree,system-ui,sans-serif;-webkit-text-size-adjust:100%}
-.top{background:linear-gradient(var(--sky) 0 78%,var(--olive) 78% 100%);padding:calc(env(safe-area-inset-top,0px) + 18px) 18px 26px}
+.top{background:var(--sky);border-bottom:16px solid var(--olive);padding:calc(env(safe-area-inset-top,0px) + 14px) 18px 18px}
 .wrap{max-width:640px;margin:0 auto}
 h1{font:700 32px/1.05 Fraunces,Georgia,serif;margin:0}
 .top p{margin:4px 0 0;color:var(--mute)}
-.langs{float:right;display:flex;gap:6px}
+.langs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
 .langs button{border:1px solid var(--olive);background:#fff;color:var(--olive);border-radius:99px;padding:4px 10px;font:600 14px Figtree,system-ui,sans-serif;cursor:pointer}
 .langs button[aria-pressed=true]{background:var(--olive);color:#fff}
 main{padding:0 14px calc(env(safe-area-inset-bottom,0px) + 40px)}
@@ -46,7 +46,7 @@ input:focus,select:focus{outline:3px solid var(--oliveS);border-color:var(--oliv
 .ok b{font:700 26px Fraunces,Georgia,serif;display:block;margin-bottom:6px}
 .note{font-size:13px;color:var(--mute);margin-top:14px}
 .stay{background:var(--oliveS);border-radius:12px;padding:12px 14px;font-weight:600}
-@media(min-width:760px){body{font-size:16px}.top{padding:28px 32px 34px}h1{font-size:40px}main{padding:0 24px 48px}.wrap{max-width:860px}.card{padding:24px 28px}
+@media(min-width:760px){body{font-size:16px}.top{padding:24px 32px 26px;border-bottom-width:22px}h1{font-size:40px}main{padding:0 24px 48px}.wrap{max-width:860px}.card{padding:24px 28px}
   .trav .row,.trav .row.r2{grid-template-columns:repeat(2,1fr)}.btn{width:auto;display:inline-block;padding:14px 28px;margin-right:10px}}
 @media(min-width:1100px){.wrap{max-width:980px}}
 .seg label.on{border-color:var(--olive);background:var(--oliveS)}
@@ -55,7 +55,7 @@ input:focus,select:focus{outline:3px solid var(--oliveS);border-color:var(--oliv
 </head>
 <body>
 <header class="top"><div class="wrap">
-  <div class="langs" id="langs"><button type="button" data-l="ca">CA</button><button type="button" data-l="es">ES</button><button type="button" data-l="en">EN</button></div>
+  <div class="langs" id="langs" role="group" aria-label="Idioma / Language"><button type="button" data-l="ca" lang="ca">Català</button><button type="button" data-l="es" lang="es">Castellano</button><button type="button" data-l="en" lang="en">English</button><button type="button" data-l="fr" lang="fr">Français</button><button type="button" data-l="pt" lang="pt">Português</button><button type="button" data-l="it" lang="it">Italiano</button></div>
   <h1>Cal Bassó</h1><p data-t="sub"></p>
 </div></header>
 <main><div class="wrap">
@@ -108,13 +108,34 @@ const T={
   rgpd:"I agree that these details are used for the mandatory guest register and for the invoice of the stay.",privT:"Data controller: {r}. Details are only shared with the Mossos d'Esquadra police, as required by law, and kept for the legally required period.",
   send:"Send details",sending:"Sending…",okT:"Thank you!",okL:"We have received your details. See you in Arbeca!",
   eReq:"Some details are missing: check the boxes marked in red.",eDates:"Check the dates: check-out must be after check-in.",eRgpd:"Please accept the use of your details.",eOcupat:"These dates are already booked in this house. Please contact us.",eLink:"This link is not valid.",eMassa:"We can't receive more forms right now. Please try again tomorrow.",eNet:"It could not be sent. Check your connection and try again.",
-  tdocs:["Spanish DNI / NIF","Spanish NIE","Passport","National ID card (other country)"],pars:["","Son/daughter","Spouse","Father or mother","Brother/sister","Grandchild","Grandparent","Nephew/niece","Uncle/aunt","Legal guardian","Other"],defPais:"Spain"}};
+  tdocs:["Spanish DNI / NIF","Spanish NIE","Passport","National ID card (other country)"],pars:["","Son/daughter","Spouse","Father or mother","Brother/sister","Grandchild","Grandparent","Nephew/niece","Uncle/aunt","Legal guardian","Other"],defPais:"Spain"},
+ fr:{sub:"Formulaire d'arrivée · Arbeca",stayT:"Votre séjour",stayL:"Indiquez la maison et les dates. Les données de tous les voyageurs sont obligatoires pour le registre des voyageurs de la police catalane (Mossos d'Esquadra).",house:"Maison",choose:"Choisir…",in:"Arrivée",out:"Départ",
+  trav:"Voyageur",payer:"fait la réservation et reçoit la facture",nom:"Prénom",c1:"Nom de famille",c2:"Deuxième nom de famille",tdoc:"Type de document",doc:"Numéro du document",docOpt:"(s'il en a un)",sexe:"Sexe",home:"Homme",dona:"Femme",altre:"Autre",naix:"Date de naissance",nac:"Nationalité",tel:"Téléphone",email:"E-mail",
+  adr:"Adresse (rue, numéro, étage)",cp:"Code postal",loc:"Ville",pais:"Pays",same:"Habite à la même adresse que le voyageur 1",par:"Lien de parenté avec le voyageur 1",opt:"(facultatif)",rm:"Retirer",add:"+ Ajouter un autre voyageur",
+  rgpd:"J'accepte que ces données soient utilisées pour le registre obligatoire des voyageurs et pour la facture du séjour.",privT:"Responsable : {r}. Les données sont communiquées uniquement aux Mossos d'Esquadra, comme l'exige la loi, et conservées pendant la durée légale.",
+  send:"Envoyer les données",sending:"Envoi…",okT:"Merci !",okL:"Nous avons bien reçu vos données. À bientôt à Arbeca !",
+  eReq:"Il manque des données : vérifiez les cases marquées en rouge.",eDates:"Vérifiez les dates : le départ doit être après l'arrivée.",eRgpd:"Veuillez accepter l'utilisation des données.",eOcupat:"Ces dates sont déjà réservées dans cette maison. Contactez-nous.",eLink:"Ce lien n'est pas valide.",eMassa:"Nous ne pouvons pas recevoir plus de formulaires pour le moment. Réessayez demain.",eNet:"L'envoi a échoué. Vérifiez votre connexion et réessayez.",
+  tdocs:["DNI / NIF espagnol","NIE espagnol","Passeport","Carte d'identité (autre pays)"],pars:["","Fils/fille","Conjoint(e)","Père ou mère","Frère/sœur","Petit-fils/petite-fille","Grand-parent","Neveu/nièce","Oncle/tante","Tuteur/tutrice","Autre"],defPais:"France"},
+ pt:{sub:"Formulário de entrada · Arbeca",stayT:"A sua estadia",stayL:"Indique a casa e as datas. Os dados de todos os viajantes são obrigatórios para o registo de viajantes da polícia catalã (Mossos d'Esquadra).",house:"Casa",choose:"Escolha…",in:"Entrada",out:"Saída",
+  trav:"Viajante",payer:"faz a reserva e recebe a fatura",nom:"Nome próprio",c1:"Apelido",c2:"Segundo apelido",tdoc:"Tipo de documento",doc:"Número do documento",docOpt:"(se tiver)",sexe:"Sexo",home:"Masculino",dona:"Feminino",altre:"Outro",naix:"Data de nascimento",nac:"Nacionalidade",tel:"Telefone",email:"E-mail",
+  adr:"Morada (rua, número, andar)",cp:"Código postal",loc:"Localidade",pais:"País",same:"Vive na mesma morada que o viajante 1",par:"Parentesco com o viajante 1",opt:"(opcional)",rm:"Remover",add:"+ Adicionar outro viajante",
+  rgpd:"Aceito que estes dados sejam usados para o registo obrigatório de viajantes e para a fatura da estadia.",privT:"Responsável: {r}. Os dados só são comunicados aos Mossos d'Esquadra, como exige a lei, e guardados durante o prazo legal.",
+  send:"Enviar os dados",sending:"A enviar…",okT:"Obrigado!",okL:"Recebemos os seus dados. Até breve em Arbeca!",
+  eReq:"Faltam dados: verifique os campos marcados a vermelho.",eDates:"Verifique as datas: a saída tem de ser depois da entrada.",eRgpd:"É necessário aceitar o uso dos dados.",eOcupat:"Estas datas já estão ocupadas nesta casa. Contacte-nos.",eLink:"Esta ligação não é válida.",eMassa:"De momento não podemos receber mais formulários. Tente novamente amanhã.",eNet:"Não foi possível enviar. Verifique a ligação e tente novamente.",
+  tdocs:["DNI / NIF espanhol","NIE espanhol","Passaporte","Cartão de cidadão / documento de identidade (outro país)"],pars:["","Filho/filha","Cônjuge","Pai ou mãe","Irmão/irmã","Neto/neta","Avô/avó","Sobrinho/sobrinha","Tio/tia","Tutor/tutora","Outro"],defPais:"Portugal"},
+ it:{sub:"Modulo di arrivo · Arbeca",stayT:"Il vostro soggiorno",stayL:"Indicate la casa e le date. I dati di tutti i viaggiatori sono obbligatori per il registro dei viaggiatori della polizia catalana (Mossos d'Esquadra).",house:"Casa",choose:"Scegli…",in:"Arrivo",out:"Partenza",
+  trav:"Viaggiatore",payer:"fa la prenotazione e riceve la fattura",nom:"Nome",c1:"Cognome",c2:"Secondo cognome",tdoc:"Tipo di documento",doc:"Numero del documento",docOpt:"(se ce l'ha)",sexe:"Sesso",home:"Uomo",dona:"Donna",altre:"Altro",naix:"Data di nascita",nac:"Nazionalità",tel:"Telefono",email:"E-mail",
+  adr:"Indirizzo (via, numero, piano)",cp:"CAP",loc:"Città",pais:"Paese",same:"Abita allo stesso indirizzo del viaggiatore 1",par:"Parentela con il viaggiatore 1",opt:"(facoltativo)",rm:"Rimuovi",add:"+ Aggiungi un altro viaggiatore",
+  rgpd:"Accetto che questi dati vengano usati per il registro obbligatorio dei viaggiatori e per la fattura del soggiorno.",privT:"Titolare: {r}. I dati vengono comunicati solo ai Mossos d'Esquadra, come previsto dalla legge, e conservati per il periodo previsto dalla normativa.",
+  send:"Invia i dati",sending:"Invio…",okT:"Grazie!",okL:"Abbiamo ricevuto i vostri dati. A presto ad Arbeca!",
+  eReq:"Mancano dei dati: controlla i campi segnati in rosso.",eDates:"Controlla le date: la partenza deve essere dopo l'arrivo.",eRgpd:"È necessario accettare l'uso dei dati.",eOcupat:"Queste date sono già occupate in questa casa. Contattaci.",eLink:"Questo link non è valido.",eMassa:"Al momento non possiamo ricevere altri moduli. Riprova domani.",eNet:"Invio non riuscito. Controlla la connessione e riprova.",
+  tdocs:["DNI / NIF spagnolo","NIE spagnolo","Passaporto","Carta d'identità (altro paese)"],pars:["","Figlio/figlia","Coniuge","Padre o madre","Fratello/sorella","Nipote (di nonno)","Nonno/nonna","Nipote (di zio)","Zio/zia","Tutore/tutrice","Altro"],defPais:"Italia"}};
 // Valors que es desen (en català, com la fitxa dels Mossos)
 const TDOC_V=["DNI","NIE","Passaport","Altres documents"],SEXE_V=["Home","Dona","Altre"],PAR_V=["","Fill/filla","Cònjuge","Pare o mare","Germà/germana","Nét/néta","Avi/àvia","Nebot/neboda","Oncle/tia","Tutor/tutora","Altres"];
 const PROV={"01":"Àlaba","02":"Albacete","03":"Alacant","04":"Almeria","05":"Àvila","06":"Badajoz","07":"Illes Balears","08":"Barcelona","09":"Burgos","10":"Càceres","11":"Cadis","12":"Castelló","13":"Ciudad Real","14":"Còrdova","15":"La Corunya","16":"Conca","17":"Girona","18":"Granada","19":"Guadalajara","20":"Guipúscoa","21":"Huelva","22":"Osca","23":"Jaén","24":"Lleó","25":"Lleida","26":"La Rioja","27":"Lugo","28":"Madrid","29":"Màlaga","30":"Múrcia","31":"Navarra","32":"Ourense","33":"Astúries","34":"Palència","35":"Las Palmas","36":"Pontevedra","37":"Salamanca","38":"Santa Cruz de Tenerife","39":"Cantàbria","40":"Segòvia","41":"Sevilla","42":"Sòria","43":"Tarragona","44":"Terol","45":"Toledo","46":"València","47":"Valladolid","48":"Biscaia","49":"Zamora","50":"Saragossa","51":"Ceuta","52":"Melilla"};
 const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const qs=new URLSearchParams(location.search),TOKEN=/^[0-9a-f-]{36}$/i.test(qs.get("r")||"")?qs.get("r"):null;
-let L=qs.get("lang")||((navigator.language||"ca").slice(0,2));if(!T[L])L=["es","gl","eu"].includes(L)?"es":"en";if((navigator.language||"").slice(0,2)==="ca"&&!qs.get("lang"))L="ca";
+let L=qs.get("lang")||((navigator.language||"ca").slice(0,2));if(!T[L])L=["gl","eu"].includes(L)?"es":"en";if((navigator.language||"").slice(0,2)==="ca"&&!qs.get("lang"))L="ca";
 let travs=[{}],resp="",fixed=null;
 const rpc=(fn,args)=>fetch(SUPABASE_URL+"/rest/v1/rpc/"+fn,{method:"POST",headers:{apikey:SUPABASE_KEY,"Content-Type":"application/json"},body:JSON.stringify(args)}).then(async r=>{const j=await r.json().catch(()=>null);if(!r.ok)throw new Error((j&&j.message)||"net");return j});
 const fmt=d=>d?d.split("-").reverse().join("/"):"";

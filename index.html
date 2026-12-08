@@ -606,7 +606,7 @@ function photoJpeg(file){return new Promise((ok,ko)=>{const img=new Image();img.
 
 // ====== Formulari per als hostes (formulari.html): enllaç per WhatsApp, correu o el xat d'Airbnb ======
 const FORM_URL=new URL("formulari.html",location.href).href.split("?")[0].split("#")[0];
-const formMsg=url=>"Hola! Per preparar la vostra estada a Cal Bassó (Arbeca), ompliu aquest formulari amb les dades de tots els viatgers (és obligatori per al registre de viatgers). Gràcies! "+url;
+const formMsg=url=>"Hola! Per preparar la vostra estada a Cal Bassó (Arbeca), ompliu aquest formulari amb les dades de tots els viatgers (és obligatori per al registre de viatgers). Gràcies! / Please fill in this form for all guests (CA · ES · EN · FR · PT · IT): "+url;
 function shareRow(url,label){const m=formMsg(url);return`<div class="fl"><b>${label}</b><div class="flr"><input readonly value="${esc(url)}" aria-label="Enllaç del formulari"><button class="btn" type="button" data-copy="${esc(url)}">📋 Copiar</button><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(m)}">WhatsApp</a><a class="btn" href="mailto:?subject=${encodeURIComponent("Cal Bassó · Formulari d'entrada")}&body=${encodeURIComponent(m)}">Correu</a></div></div>`}
 let formKey="";
 function renderFormBox(){const b=editing&&bookings.find(x=>x.id===editing),key=b?b.id+"|"+b.token+"|"+b.formRebut:"gen";if(key===formKey&&$("formBox").innerHTML)return;formKey=key;
