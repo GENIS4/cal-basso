@@ -613,9 +613,10 @@ const formUrl=b=>new URL("reserva-cal-"+b.apt+(location.protocol==="file:"?".htm
 const formMsg=(url,b)=>"Reserva Cal Bassó · "+APTS[b.apt].name+" ("+fmt(b.in)+" – "+fmt(b.out)+")\n\nHola! Per preparar la vostra estada, ompliu aquest formulari amb les dades de tots els viatgers (és obligatori per al registre de viatgers). Gràcies!\nPlease fill in this form for all guests (CA · ES · EN · FR · PT · IT):\n\n👉 "+url;
 function shareRow(url,label,b){const m=formMsg(url,b);return`<div class="fl"><b>${label}</b><div class="flr"><input readonly value="${esc(url)}" aria-label="Enllaç del formulari"><button class="btn" type="button" data-copy="${esc(url)}">📋 Copiar</button><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(m)}">WhatsApp</a><a class="btn" href="mailto:?subject=${encodeURIComponent("Reserva Cal Bassó · "+APTS[b.apt].name)}&body=${encodeURIComponent(m)}">Correu</a></div></div>`}
 let formKey="";
-function renderFormBox(){const b=editing&&bookings.find(x=>x.id===editing),key=b?b.id+"|"+b.token+"|"+b.formRebut:"gen";if(key===formKey&&$("formBox").innerHTML)return;formKey=key;
+function renderFormBox(){const b=editing&&bookings.find(x=>x.id===editing),key=b?b.id+"|"+b.token+"|"+b.formRebut+"|"+b.hostes+"|"+b.menors:"gen";if(key===formKey&&$("formBox").innerHTML)return;formKey=key;
   if(b&&b.token){const st=b.formRebut?`✅ El client va omplir el formulari el ${fmt(b.formRebut.slice(0,10))} a les ${new Date(b.formRebut).toLocaleTimeString("ca-ES",{hour:"2-digit",minute:"2-digit"})}.`:"Encara no l'ha omplert.";
-    $("formBox").innerHTML=`<div class="flh"><b>📨 Formulari per al client d'aquesta reserva</b><span>${st} Les dades omplen soles la reserva i el registre de viatgers.</span></div>${shareRow(formUrl(b),"Enllaç únic d'aquesta reserva ("+APTS[b.apt].name+", "+fmt(b.in)+" – "+fmt(b.out)+")",b)}`}
+    const nP=Number(b.hostes)||1,pers=b.formRebut?"":` <b>El formulari demanarà les dades de ${nP} persona${nP===1?"":"s"}</b>${b.menors?` (${b.menors} de 16 anys o menys)`:""}: si no és així, canvia «Nombre d'hostes» aquí sota i s'actualitza sol.`;
+    $("formBox").innerHTML=`<div class="flh"><b>📨 Formulari per al client d'aquesta reserva</b><span>${st}${pers} Les dades omplen soles la reserva i el registre de viatgers.</span></div>${shareRow(formUrl(b),"Enllaç únic d'aquesta reserva ("+APTS[b.apt].name+", "+fmt(b.in)+" – "+fmt(b.out)+")",b)}`}
   else $("formBox").innerHTML=`<div class="flh"><b>📨 Formulari per al client</b><span>Marca l'entrada i la sortida al calendari de la casa i prem «Continuar». La reserva es desa sola i aquí et sortirà l'enllaç d'aquesta reserva per enviar-lo per WhatsApp, per correu o pel xat d'Airbnb. Cada client té el seu enllaç.</span></div>`}
 $("formBox").addEventListener("click",async e=>{const b=e.target.closest("[data-copy]");if(!b)return;const u=b.dataset.copy;
   try{await navigator.clipboard.writeText(u)}catch(_){const i=b.parentNode.querySelector("input");i.select();document.execCommand("copy")}
@@ -920,6 +921,14 @@ $("cfgForm").addEventListener("submit",async e=>{e.preventDefault();if(!db)retur
 
 $("form").addEventListener("submit",save);
 $("form").addEventListener("input",update);
+// Si la reserva té l'enllaç enviat i el client encara no ha omplert el formulari, el nombre d'hostes es desa sol
+// (així el formulari demana exactament aquestes persones)
+["hostes","menors"].forEach(id=>$(id).addEventListener("change",async()=>{const b=editing&&bookings.find(x=>x.id===editing);if(!b||!b.token||b.formRebut||b.factura)return;
+  const h=Math.max(1,Math.min(12,Number($("hostes").value)||1)),m=Math.max(0,Math.min(h,Number($("menors").value)||0));$("hostes").value=h;$("menors").value=m;
+  if(h===Number(b.hostes)&&m===Number(b.menors||0))return;
+  const{error}=await db.from("reserves").update({hostes:h,menors:m}).eq("id",b.id);
+  if(error){$("fMsg").textContent="❌ No s'ha pogut desar el nombre d'hostes: "+(error.message||"");return}
+  b.hostes=h;b.menors=m;formKey="";renderFormBox();$("fMsg").textContent=`✅ Desat: el formulari demanarà les dades de ${h} persona${h===1?"":"s"}.`}));
 $("clear").addEventListener("click",()=>clearForm());
 $("del").addEventListener("click",remove);
 $("pdf").addEventListener("click",makeInvoice);

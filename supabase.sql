@@ -383,6 +383,10 @@ begin
   if p_token is not null then
     select id, factura, entrada into v_id, v_fac, v_ent from reserves where form_token = p_token for update;
     if not found then raise exception 'FORM: enllaç'; end if;
+    -- El formulari ha de portar exactament les persones de la reserva
+    if jsonb_array_length(p_viatgers) <> coalesce((select hostes from reserves where id = v_id), jsonb_array_length(p_viatgers)) then
+      raise exception 'FORM: persones';
+    end if;
   else
     if p_apt not in ('pitxo', 'miquel') or p_entrada is null or p_sortida is null or p_sortida <= p_entrada
        or p_entrada < current_date - 1 or p_entrada > current_date + 730 or p_sortida - p_entrada > 90 then
