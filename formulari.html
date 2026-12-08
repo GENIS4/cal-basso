@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cal Bassó · Formulari de viatgers</title>
+<meta name="robots" content="noindex">
+<meta property="og:title" content="Cal Bassó · Arbeca">
+<meta property="og:description" content="Formulari d'entrada · Formulario de entrada · Check-in form">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#1d2010;--mute:#61664f;--sky:#e3eef2;--olive:#4d5b1f;--oliveS:#e6ebd2;--roof:#b8502c;--wall:#f7f3ea;--line:#d9dccb;--red:#a8321f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--wall);color:var(--ink);font:17px/1.5 Figtree,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+.top{background:linear-gradient(var(--sky) 0 78%,var(--olive) 78% 100%);padding:calc(env(safe-area-inset-top,0px) + 18px) 18px 26px}
+.wrap{max-width:640px;margin:0 auto}
+h1{font:700 32px/1.05 Fraunces,Georgia,serif;margin:0}
+.top p{margin:4px 0 0;color:var(--mute)}
+.langs{float:right;display:flex;gap:6px}
+.langs button{border:1px solid var(--olive);background:#fff;color:var(--olive);border-radius:99px;padding:4px 10px;font:600 14px Figtree,system-ui,sans-serif;cursor:pointer}
+.langs button[aria-pressed=true]{background:var(--olive);color:#fff}
+main{padding:0 14px calc(env(safe-area-inset-bottom,0px) + 40px)}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:16px}
+h2{font:700 22px/1.2 Fraunces,Georgia,serif;margin:0 0 4px}
+.lead{color:var(--mute);margin:0 0 14px;font-size:15px}
+label{display:block;font-weight:600;font-size:15px;margin:12px 0 5px}
+label .opt{font-weight:400;color:var(--mute)}
+input,select{width:100%;font:inherit;font-size:17px;padding:12px;border:1px solid #c9ccb9;border-radius:10px;background:#fff;color:var(--ink);min-height:48px}
+input:focus,select:focus{outline:3px solid var(--oliveS);border-color:var(--olive)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+@media(max-width:420px){.row.r2{grid-template-columns:1fr}}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg label{flex:1 1 7em;margin:0;display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid #c9ccb9;border-radius:10px;min-height:48px;font-weight:600;cursor:pointer}
+.seg input{width:auto;min-height:0}
+.chk{display:flex;gap:10px;align-items:flex-start;font-weight:500}
+.chk input{width:22px;height:22px;min-height:0;margin-top:2px;flex:none}
+.trav h2 small{font:500 14px Figtree,system-ui,sans-serif;color:var(--mute)}
+.rm{float:right;border:1px solid var(--red);color:var(--red);background:#fff;border-radius:99px;padding:6px 12px;font:600 14px Figtree,system-ui,sans-serif}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:15px;font:700 18px Figtree,system-ui,sans-serif;cursor:pointer;margin-top:16px}
+.pri{background:var(--roof);color:#fff}
+.sec{background:#fff;color:var(--olive);border:2px solid var(--olive)}
+.btn:disabled{opacity:.6}
+.msg{margin-top:12px;font-weight:600;color:var(--red)}
+.ok{text-align:center;padding:30px 18px}
+.ok b{font:700 26px Fraunces,Georgia,serif;display:block;margin-bottom:6px}
+.note{font-size:13px;color:var(--mute);margin-top:14px}
+.stay{background:var(--oliveS);border-radius:12px;padding:12px 14px;font-weight:600}
+@media(min-width:760px){body{font-size:16px}.top{padding:28px 32px 34px}h1{font-size:40px}main{padding:0 24px 48px}.wrap{max-width:860px}.card{padding:24px 28px}
+  .trav .row,.trav .row.r2{grid-template-columns:repeat(2,1fr)}.btn{width:auto;display:inline-block;padding:14px 28px;margin-right:10px}}
+@media(min-width:1100px){.wrap{max-width:980px}}
+.seg label.on{border-color:var(--olive);background:var(--oliveS)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="langs" id="langs"><button type="button" data-l="ca">CA</button><button type="button" data-l="es">ES</button><button type="button" data-l="en">EN</button></div>
+  <h1>Cal Bassó</h1><p data-t="sub"></p>
+</div></header>
+<main><div class="wrap">
+  <form id="f" novalidate>
+    <section class="card">
+      <h2 data-t="stayT"></h2>
+      <p class="lead" data-t="stayL"></p>
+      <div id="stayFixed" class="stay" hidden></div>
+      <div id="stayPick">
+        <label for="apt" data-t="house"></label>
+        <select id="apt" required><option value="" data-t="choose"></option><option value="pitxo">Cal Pitxo</option><option value="miquel">Cal Miquel</option></select>
+        <div class="row">
+          <div><label for="ent" data-t="in"></label><input id="ent" type="date" required></div>
+          <div><label for="sor" data-t="out"></label><input id="sor" type="date" required></div>
+        </div>
+      </div>
+    </section>
+    <div id="travs"></div>
+    <button class="btn sec" type="button" id="add" data-t="add"></button>
+    <section class="card">
+      <label class="chk"><input type="checkbox" id="rgpd" required><span data-t="rgpd"></span></label>
+      <p class="note" id="priv"></p>
+      <button class="btn pri" type="submit" id="send" data-t="send"></button>
+      <div class="msg" id="msg" role="alert"></div>
+    </section>
+  </form>
+  <section class="card ok" id="done" hidden><b data-t="okT"></b><span data-t="okL"></span></section>
+</div></main>
+
+<script>
+const SUPABASE_URL="https://ynhuveowcqwzwylxoehp.supabase.co",SUPABASE_KEY="sb_publishable__BVv1XKB4orQQghaFZ2I-A_CYOfWVOO";
+const T={
+ ca:{sub:"Formulari d'entrada · Arbeca",stayT:"La vostra estada",stayL:"Indiqueu la casa i les dates. Les dades de tots els viatgers són obligatòries per al registre de viatgers dels Mossos d'Esquadra.",house:"Casa",choose:"Tria…",in:"Entrada",out:"Sortida",
+  trav:"Viatger",payer:"qui fa la reserva i rep la factura",nom:"Nom",c1:"Primer cognom",c2:"Segon cognom",tdoc:"Tipus de document",doc:"Número del document",docOpt:"(si en té)",sexe:"Sexe",home:"Home",dona:"Dona",altre:"Altre",naix:"Data de naixement",nac:"Nacionalitat",tel:"Telèfon",email:"Correu electrònic",
+  adr:"Adreça (carrer, número, pis)",cp:"Codi postal",loc:"Població",pais:"País",same:"Viu a la mateixa adreça que el viatger 1",par:"Parentiu amb el viatger 1",opt:"(opcional)",rm:"Treure",add:"+ Afegir un altre viatger",
+  rgpd:"Accepto que aquestes dades es facin servir per al registre obligatori de viatgers i per a la factura de l'estada.",privT:"Responsable: {r}. Les dades només es comuniquen als Mossos d'Esquadra, com obliga la llei, i es guarden el temps que marca la normativa.",
+  send:"Enviar les dades",sending:"Enviant…",okT:"Gràcies!",okL:"Hem rebut les vostres dades. Ens veiem a Arbeca!",
+  eReq:"Falten dades: revisa les caselles marcades en vermell.",eDates:"Revisa les dates: la sortida ha de ser després de l'entrada.",eRgpd:"Cal acceptar l'ús de les dades.",eOcupat:"Aquestes dates ja estan ocupades en aquesta casa. Posa't en contacte amb nosaltres.",eLink:"Aquest enllaç no és vàlid.",eMassa:"Ara mateix no es poden rebre més formularis. Torna-ho a provar demà.",eNet:"No s'ha pogut enviar. Comprova la connexió i torna-ho a provar.",
+  tdocs:["DNI / NIF","NIE","Passaport","Document d'identitat d'un altre país"],pars:["","Fill/filla","Cònjuge","Pare o mare","Germà/germana","Nét/néta","Avi/àvia","Nebot/neboda","Oncle/tia","Tutor/tutora","Altres"],defPais:"Espanya"},
+ es:{sub:"Formulario de entrada · Arbeca",stayT:"Vuestra estancia",stayL:"Indicad la casa y las fechas. Los datos de todos los viajeros son obligatorios para el registro de viajeros de los Mossos d'Esquadra.",house:"Casa",choose:"Elige…",in:"Entrada",out:"Salida",
+  trav:"Viajero",payer:"quien hace la reserva y recibe la factura",nom:"Nombre",c1:"Primer apellido",c2:"Segundo apellido",tdoc:"Tipo de documento",doc:"Número del documento",docOpt:"(si tiene)",sexe:"Sexo",home:"Hombre",dona:"Mujer",altre:"Otro",naix:"Fecha de nacimiento",nac:"Nacionalidad",tel:"Teléfono",email:"Correo electrónico",
+  adr:"Dirección (calle, número, piso)",cp:"Código postal",loc:"Población",pais:"País",same:"Vive en la misma dirección que el viajero 1",par:"Parentesco con el viajero 1",opt:"(opcional)",rm:"Quitar",add:"+ Añadir otro viajero",
+  rgpd:"Acepto que estos datos se usen para el registro obligatorio de viajeros y para la factura de la estancia.",privT:"Responsable: {r}. Los datos solo se comunican a los Mossos d'Esquadra, como obliga la ley, y se guardan el tiempo que marca la normativa.",
+  send:"Enviar los datos",sending:"Enviando…",okT:"¡Gracias!",okL:"Hemos recibido vuestros datos. ¡Nos vemos en Arbeca!",
+  eReq:"Faltan datos: revisa las casillas marcadas en rojo.",eDates:"Revisa las fechas: la salida debe ser posterior a la entrada.",eRgpd:"Hay que aceptar el uso de los datos.",eOcupat:"Estas fechas ya están ocupadas en esta casa. Ponte en contacto con nosotros.",eLink:"Este enlace no es válido.",eMassa:"Ahora mismo no se pueden recibir más formularios. Vuelve a intentarlo mañana.",eNet:"No se ha podido enviar. Comprueba la conexión y vuelve a intentarlo.",
+  tdocs:["DNI / NIF","NIE","Pasaporte","Documento de identidad de otro país"],pars:["","Hijo/hija","Cónyuge","Padre o madre","Hermano/hermana","Nieto/nieta","Abuelo/abuela","Sobrino/sobrina","Tío/tía","Tutor/tutora","Otros"],defPais:"España"},
+ en:{sub:"Check-in form · Arbeca",stayT:"Your stay",stayL:"Choose the house and your dates. Details for every guest are required by law for the Catalan police guest register (Mossos d'Esquadra).",house:"House",choose:"Choose…",in:"Check-in",out:"Check-out",
+  trav:"Guest",payer:"makes the booking and gets the invoice",nom:"First name",c1:"Surname",c2:"Second surname",tdoc:"Document type",doc:"Document number",docOpt:"(if any)",sexe:"Sex",home:"Male",dona:"Female",altre:"Other",naix:"Date of birth",nac:"Nationality",tel:"Phone",email:"Email",
+  adr:"Address (street, number, flat)",cp:"Postcode",loc:"Town / city",pais:"Country",same:"Lives at the same address as guest 1",par:"Relationship to guest 1",opt:"(optional)",rm:"Remove",add:"+ Add another guest",
+  rgpd:"I agree that these details are used for the mandatory guest register and for the invoice of the stay.",privT:"Data controller: {r}. Details are only shared with the Mossos d'Esquadra police, as required by law, and kept for the legally required period.",
+  send:"Send details",sending:"Sending…",okT:"Thank you!",okL:"We have received your details. See you in Arbeca!",
+  eReq:"Some details are missing: check the boxes marked in red.",eDates:"Check the dates: check-out must be after check-in.",eRgpd:"Please accept the use of your details.",eOcupat:"These dates are already booked in this house. Please contact us.",eLink:"This link is not valid.",eMassa:"We can't receive more forms right now. Please try again tomorrow.",eNet:"It could not be sent. Check your connection and try again.",
+  tdocs:["Spanish DNI / NIF","Spanish NIE","Passport","National ID card (other country)"],pars:["","Son/daughter","Spouse","Father or mother","Brother/sister","Grandchild","Grandparent","Nephew/niece","Uncle/aunt","Legal guardian","Other"],defPais:"Spain"}};
+// Valors que es desen (en català, com la fitxa dels Mossos)
+const TDOC_V=["DNI","NIE","Passaport","Altres documents"],SEXE_V=["Home","Dona","Altre"],PAR_V=["","Fill/filla","Cònjuge","Pare o mare","Germà/germana","Nét/néta","Avi/àvia","Nebot/neboda","Oncle/tia","Tutor/tutora","Altres"];
+const PROV={"01":"Àlaba","02":"Albacete","03":"Alacant","04":"Almeria","05":"Àvila","06":"Badajoz","07":"Illes Balears","08":"Barcelona","09":"Burgos","10":"Càceres","11":"Cadis","12":"Castelló","13":"Ciudad Real","14":"Còrdova","15":"La Corunya","16":"Conca","17":"Girona","18":"Granada","19":"Guadalajara","20":"Guipúscoa","21":"Huelva","22":"Osca","23":"Jaén","24":"Lleó","25":"Lleida","26":"La Rioja","27":"Lugo","28":"Madrid","29":"Màlaga","30":"Múrcia","31":"Navarra","32":"Ourense","33":"Astúries","34":"Palència","35":"Las Palmas","36":"Pontevedra","37":"Salamanca","38":"Santa Cruz de Tenerife","39":"Cantàbria","40":"Segòvia","41":"Sevilla","42":"Sòria","43":"Tarragona","44":"Terol","45":"Toledo","46":"València","47":"Valladolid","48":"Biscaia","49":"Zamora","50":"Saragossa","51":"Ceuta","52":"Melilla"};
+const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const qs=new URLSearchParams(location.search),TOKEN=/^[0-9a-f-]{36}$/i.test(qs.get("r")||"")?qs.get("r"):null;
+let L=qs.get("lang")||((navigator.language||"ca").slice(0,2));if(!T[L])L=["es","gl","eu"].includes(L)?"es":"en";if((navigator.language||"").slice(0,2)==="ca"&&!qs.get("lang"))L="ca";
+let travs=[{}],resp="",fixed=null;
+const rpc=(fn,args)=>fetch(SUPABASE_URL+"/rest/v1/rpc/"+fn,{method:"POST",headers:{apikey:SUPABASE_KEY,"Content-Type":"application/json"},body:JSON.stringify(args)}).then(async r=>{const j=await r.json().catch(()=>null);if(!r.ok)throw new Error((j&&j.message)||"net");return j});
+const fmt=d=>d?d.split("-").reverse().join("/"):"";
+function age(naix,ref){if(!naix)return 99;const a=new Date(naix),b=new Date(ref||new Date());let y=b.getFullYear()-a.getFullYear();if(b.getMonth()<a.getMonth()||(b.getMonth()===a.getMonth()&&b.getDate()<a.getDate()))y--;return y}
+function readTravs(){document.querySelectorAll(".trav").forEach((el,i)=>{const t=travs[i];el.querySelectorAll("[data-f]").forEach(x=>{t[x.dataset.f]=x.type==="checkbox"?x.checked:x.type==="radio"?(x.checked?x.value:t[x.dataset.f]):x.value})})}
+function render(){
+  const t=T[L];document.documentElement.lang=L;
+  document.querySelectorAll("[data-t]").forEach(x=>x.textContent=t[x.dataset.t]);
+  document.querySelectorAll("#langs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.l===L));
+  $("priv").textContent=t.privT.replace("{r}",resp||"Cal Bassó, Arbeca");
+  if(fixed){$("stayFixed").hidden=false;$("stayPick").hidden=true;$("stayFixed").textContent=(fixed.apt==="pitxo"?"Cal Pitxo":"Cal Miquel")+" · "+fmt(fixed.entrada)+" – "+fmt(fixed.sortida)}
+  const ent=fixed?fixed.entrada:$("ent").value;
+  $("travs").innerHTML=travs.map((v,i)=>{const first=i===0,minor=age(v.naix,ent)<14,kid=age(v.naix,ent)<18,same=!first&&v.same!==false;
+    const inp=(f,lab,type,req,extra)=>`<label for="${f}${i}">${lab}${req?"":` <span class="opt">${t.opt}</span>`}</label><input id="${f}${i}" data-f="${f}" type="${type||"text"}" value="${esc(v[f]||"")}"${req?" required":""}${extra||""}>`;
+    return`<section class="card trav" data-i="${i}">${first?"":`<button type="button" class="rm" data-rm="${i}">${t.rm}</button>`}<h2>${t.trav} ${i+1}${first?` <small>· ${t.payer}</small>`:""}</h2>
+    <div class="row r2"><div>${inp("nom",t.nom,"text",1,' autocomplete="given-name"')}</div><div>${inp("c1",t.c1,"text",1,' autocomplete="family-name"')}</div></div>
+    ${inp("c2",t.c2,"text",0)}
+    <div class="row r2"><div><label for="naix${i}">${t.naix}</label><input id="naix${i}" data-f="naix" type="date" value="${esc(v.naix||"")}" required max="${new Date().toISOString().slice(0,10)}"></div><div>${inp("nac",t.nac,"text",1,' autocomplete="country-name"')}</div></div>
+    <label>${t.sexe}</label><div class="seg">${SEXE_V.map((s,k)=>`<label${v.sexe===s?' class="on"':""}><input type="radio" name="sexe${i}" data-f="sexe" value="${s}"${v.sexe===s?" checked":""}>${[t.home,t.dona,t.altre][k]}</label>`).join("")}</div>
+    <div class="row r2"><div><label for="tdoc${i}">${t.tdoc}</label><select id="tdoc${i}" data-f="tdoc">${TDOC_V.map((d,k)=>`<option value="${d}"${(v.tdoc||"DNI")===d?" selected":""}>${t.tdocs[k]}</option>`).join("")}</select></div><div><label for="doc${i}">${t.doc}${minor?` <span class="opt">${t.docOpt}</span>`:""}</label><input id="doc${i}" data-f="doc" value="${esc(v.doc||"")}"${minor?"":" required"} autocapitalize="characters"></div></div>
+    ${first?`<div class="row r2"><div>${inp("tel",t.tel,"tel",1,' autocomplete="tel" inputmode="tel"')}</div><div>${inp("email",t.email,"email",0,' autocomplete="email" inputmode="email"')}</div></div>`:""}
+    ${!first&&kid?`<label for="par${i}">${t.par}</label><select id="par${i}" data-f="par">${PAR_V.map((p,k)=>`<option value="${p}"${(v.par||"")===p?" selected":""}>${t.pars[k]}</option>`).join("")}</select>`:""}
+    ${first?"":`<label class="chk" style="margin-top:14px"><input type="checkbox" data-f="same"${same?" checked":""}><span>${t.same}</span></label>`}
+    ${same?"":`${inp("adr",t.adr,"text",1,' autocomplete="street-address"')}<div class="row"><div>${inp("cp",t.cp,"text",1,' autocomplete="postal-code" inputmode="numeric"')}</div><div>${inp("loc",t.loc,"text",1,' autocomplete="address-level2"')}</div></div>${inp("pais",t.pais,"text",1,' autocomplete="country-name"')}`}
+    </section>`}).join("");
+}
+function setL(l){readTravs();L=l;travs.forEach(v=>{if(!v.nac)v.nac="";});render()}
+$("langs").addEventListener("click",e=>{const b=e.target.closest("[data-l]");if(b)setL(b.dataset.l)});
+$("travs").addEventListener("change",e=>{if(e.target.matches('[data-f="sexe"]')){e.target.closest(".seg").querySelectorAll("label").forEach(l=>l.classList.toggle("on",l.contains(e.target)));e.target.closest(".seg").style.outline=""}
+  if(e.target.matches('[data-f="naix"],[data-f="same"]')){readTravs();render()}});
+$("travs").addEventListener("click",e=>{const b=e.target.closest("[data-rm]");if(b){readTravs();travs.splice(+b.dataset.rm,1);render()}});
+$("ent").addEventListener("change",()=>{if(!$("sor").value||$("sor").value<=$("ent").value){const d=new Date($("ent").value);d.setDate(d.getDate()+1);$("sor").value=d.toISOString().slice(0,10)}$("sor").min=$("ent").value;readTravs();render()});
+$("add").addEventListener("click",()=>{readTravs();travs.push({same:true,nac:travs[0].nac||""});render();const c=document.querySelectorAll(".trav");c[c.length-1].scrollIntoView({behavior:"smooth"})});
+$("f").addEventListener("submit",async e=>{
+  e.preventDefault();readTravs();const t=T[L];$("msg").textContent="";
+  document.querySelectorAll("[aria-invalid]").forEach(x=>x.removeAttribute("aria-invalid"));
+  let bad=null;const mark=x=>{x.setAttribute("aria-invalid","true");x.style.borderColor="var(--red)";bad=bad||x};
+  document.querySelectorAll("#f [required]").forEach(x=>{x.style.borderColor="";if(x.type==="checkbox"?!x.checked:!String(x.value).trim())mark(x)});
+  document.querySelectorAll(".trav").forEach((el,i)=>{if(!travs[i].sexe){const s=el.querySelector(".seg");s.style.outline="2px solid var(--red)";bad=bad||s}else el.querySelector(".seg").style.outline=""});
+  if(!fixed&&$("ent").value&&$("sor").value&&$("sor").value<=$("ent").value){$("msg").textContent=t.eDates;$("sor").scrollIntoView({block:"center"});return}
+  if(bad){$("msg").textContent=bad.id==="rgpd"?t.eRgpd:t.eReq;bad.scrollIntoView({behavior:"smooth",block:"center"});return}
+  const p=travs[0];
+  const out=travs.map((v,i)=>{const a=i===0||v.same!==false?p:v,es=/^(espanya|españa|spain|espagne)$/i.test((a.pais||"").trim());
+    return{nom:v.nom,c1:v.c1,c2:v.c2||"",tdoc:v.tdoc||"DNI",doc:v.doc||"",sexe:v.sexe||"",naix:v.naix||"",nac:v.nac||"",tel:i===0?p.tel:"",email:i===0?p.email:"",par:i===0?"":(v.par||""),
+      adr:a.adr||"",cp:a.cp||"",loc:a.loc||"",pais:a.pais||"",prov:es&&a.cp?(PROV[String(a.cp).trim().slice(0,2)]||""):""}});
+  $("send").disabled=true;$("send").textContent=t.sending;
+  try{
+    await rpc("formulari_enviar",{p_apt:fixed?fixed.apt:$("apt").value,p_entrada:fixed?fixed.entrada:$("ent").value,p_sortida:fixed?fixed.sortida:$("sor").value,p_viatgers:out,p_token:TOKEN});
+    $("f").hidden=true;$("done").hidden=false;scrollTo(0,0);
+  }catch(err){const m=err.message||"";$("msg").textContent=/ocupat/.test(m)?t.eOcupat:/enllaç/.test(m)?t.eLink:/massa/.test(m)?t.eMassa:/dates/.test(m)?t.eDates:/falten/.test(m)?t.eReq:t.eNet}
+  $("send").disabled=false;$("send").textContent=t.send;
+});
+// Primera càrrega: la casa ve a l'enllaç (?casa=pitxo) o, amb l'enllaç d'una reserva (?r=…), també les dates
+(async()=>{
+  const c=qs.get("casa");if(c==="pitxo"||c==="miquel")$("apt").value=c;
+  const today=new Date().toISOString().slice(0,10);$("ent").min=today;$("sor").min=today;
+  travs[0].nac="";render();
+  try{const j=await rpc("formulari_info",{p_token:TOKEN});resp=j&&j.responsable||"";
+    if(TOKEN){if(j&&j.reserva)fixed=j.reserva;else{$("msg").textContent=T[L].eLink;$("send").disabled=true}}
+    if(fixed&&fixed.hostes>1&&travs.length===1)for(let k=1;k<Math.min(fixed.hostes,12);k++)travs.push({same:true});
+    readTravs();render();}catch(_){}
+})();
+</script>
+</body>
+</html>
