@@ -7,6 +7,7 @@ update reserves set form_token = gen_random_uuid() where form_token is null;
 create unique index if not exists reserves_form_token on reserves(form_token);
 alter table reserves add column if not exists formulari_rebut timestamptz;
 alter table reserves add column if not exists origen          text default 'web';
+alter table reserves add column if not exists form_enviat     timestamptz; -- quan Genis va enviar l'enllaç al client
 
 -- 2. Informació que pot veure el formulari: el nom de qui factura i, amb l'enllaç d'una reserva, la casa i les dates
 create or replace function formulari_info(p_token uuid default null) returns jsonb

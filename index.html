@@ -271,7 +271,7 @@ tr.click:hover td{background:var(--oliveS)}
 
     <div class="list">
       <h3>Reserves</h3>
-      <div class="scroll"><table class="stack"><thead><tr><th>Casa</th><th>Client</th><th>Dates</th><th>Nits</th><th style="text-align:right">Total</th><th>Factura</th></tr></thead><tbody id="rows"></tbody></table></div>
+      <div class="scroll"><table class="stack"><thead><tr><th>Casa</th><th>Client</th><th>Dates</th><th>Nits</th><th style="text-align:right">Total</th><th>Factura</th><th>Dades</th></tr></thead><tbody id="rows"></tbody></table></div>
       <div class="empty" id="empty">Encara no hi ha reserves. Marca dates en un calendari per crear-ne la primera.</div>
     </div>
 
@@ -368,7 +368,7 @@ const DRIVE_URL="https://script.google.com/macros/s/AKfycbyk03c6hDvqJBLNmL2WZoRS
 const dl={save:async({filename,data})=>{const b=data instanceof Blob?data:new Blob([data],{type:"text/csv;charset=utf-8"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);return{status:"saved"}}};
 const toRow=o=>({apt:o.apt,entrada:o.in,sortida:o.out,nom:o.nom,doc:o.doc,pais:o.pais,adreca:o.adreca,email:o.email,tel:o.tel,hostes:o.hostes,menors:o.menors||0,total:o.total,iva_inclos:o.ivaInclos,taxa_pn:calc(o).tRate,extres:o.extres||[]});
 const fromRowReg=r=>({contracte:r.contracte||null,dataContracte:r.data_contracte||null,horaIn:r.hora_in||null,horaOut:r.hora_out||null,pagament:r.pagament||null,habitacions:r.habitacions||null,internet:!!r.internet});
-const fromRow=r=>({...fromRowReg(r),id:r.id,apt:r.apt,in:r.entrada,out:r.sortida,nom:r.nom||"",doc:r.doc||"",pais:r.pais||"",adreca:r.adreca||"",email:r.email||"",tel:r.tel||"",hostes:r.hostes||1,menors:r.menors||0,total:Number(r.total)||0,ivaInclos:true,extres:Array.isArray(r.extres)?r.extres:[],factura:r.factura,dataFactura:r.data_factura,taxaPn:Number(r.taxa_pn)||0,token:r.form_token||null,origen:r.origen||"web",formRebut:r.formulari_rebut||null});
+const fromRow=r=>({...fromRowReg(r),id:r.id,apt:r.apt,in:r.entrada,out:r.sortida,nom:r.nom||"",doc:r.doc||"",pais:r.pais||"",adreca:r.adreca||"",email:r.email||"",tel:r.tel||"",hostes:r.hostes||1,menors:r.menors||0,total:Number(r.total)||0,ivaInclos:true,extres:Array.isArray(r.extres)?r.extres:[],factura:r.factura,dataFactura:r.data_factura,taxaPn:Number(r.taxa_pn)||0,token:r.form_token||null,formEnviat:r.form_enviat||null,origen:r.origen||"web",formRebut:r.formulari_rebut||null});
 let me=null;
 let db=null,bookings=[],cfg={},editing=null,pick={apt:null,a:null,b:null};
 const view={pitxo:new Date(),miquel:new Date()};
@@ -642,7 +642,7 @@ function renderFormBox(){const b=editing&&bookings.find(x=>x.id===editing),key=b
     $("formBox").innerHTML=`<div class="flh"><b>📨 Formulari per al client d'aquesta reserva</b><span>${st}${pers} Les dades omplen soles la reserva i el registre de viatgers.${b.formRebut?" L'enllaç és d'un sol ús: el client ja només pot veure el que va enviar.":""}</span>${b.formRebut&&!b.factura?`<button class="btn" type="button" id="formReobrir" style="margin-top:8px">🔓 Deixar que el torni a omplir</button>`:""}</div>${shareRow(formUrl(b),"Enllaç únic d'aquesta reserva ("+APTS[b.apt].name+", "+fmt(b.in)+" – "+fmt(b.out)+")",b)}`}
   else $("formBox").innerHTML=`<div class="flh"><b>📨 Formulari per al client</b><span>Marca l'entrada i la sortida al calendari de la casa i prem «Continuar». La reserva es desa sola i aquí et sortirà l'enllaç d'aquesta reserva per enviar-lo per WhatsApp, per correu o pel xat d'Airbnb. Cada client té el seu enllaç.</span></div>`}
 $("nom").addEventListener("input",()=>{const b=editing&&bookings.find(x=>x.id===editing);if(b&&b.token&&!b.formRebut){formKey="";renderFormBox()}});
-$("formBox").addEventListener("click",async e=>{if(e.target.id==="formReobrir"){const bk=editing&&bookings.find(x=>x.id===editing);if(!bk)return;
+$("formBox").addEventListener("click",async e=>{if(e.target.closest("[data-copy],a.btn")){const bk=editing&&bookings.find(x=>x.id===editing);if(bk)marcaEnviat(bk)}if(e.target.id==="formReobrir"){const bk=editing&&bookings.find(x=>x.id===editing);if(!bk)return;
     const{error}=await db.from("reserves").update({formulari_rebut:null}).eq("id",bk.id);if(error){$("fMsg").textContent="❌ No s'ha pogut reobrir: "+(error.message||"");return}
     bk.formRebut=null;formKey="";renderFormBox();$("fMsg").textContent="🔓 Fet: el client pot tornar a omplir el formulari amb el mateix enllaç.";return}
   const b=e.target.closest("[data-copy]");if(!b)return;const u=b.dataset.copy;
@@ -828,10 +828,19 @@ $("rectGo").addEventListener("click",async()=>{
   }catch(err){$("iMsg").textContent=/rectificativ/.test(err.message||"")||err.code==="PGRST202"?"Falta executar l'SQL de les millores a Supabase.":"No s'ha pogut fer la rectificativa ("+(err.code||"error")+").";}
   $("rectGo").disabled=false;
 });
+// Estat de les dades del client (formulari): rebudes / enllaç enviat / pendent d'enviar
+const ENVK="calbasso-enviats";let envLocal={};try{envLocal=JSON.parse(localStorage.getItem(ENVK)||"{}")}catch(_){}
+function dadesTag(b){if(b.formRebut)return`<span class="tag f" title="Rebudes el ${fmt(b.formRebut.slice(0,10))}">✅ Dades rebudes</span>`;
+  const env=b.formEnviat||envLocal[b.id];if(env)return`<span class="tag" style="background:#e6ebd2" title="Enllaç enviat el ${fmt(String(env).slice(0,10))}">📨 Enllaç enviat</span>`;
+  return b.token?`<span class="tag" style="background:var(--ochre)">⏳ Enllaç per enviar</span>`:`<span class="tag">—</span>`}
+async function marcaEnviat(b){if(!b||b.formRebut||b.formEnviat)return;const ara=new Date().toISOString();b.formEnviat=ara;
+  const{error}=await db.from("reserves").update({form_enviat:ara}).eq("id",b.id);
+  if(error){envLocal[b.id]=ara;try{localStorage.setItem(ENVK,JSON.stringify(envLocal))}catch(_){}}
+  renderRows()}
 function renderRows(){
   const list=[...bookings].sort((a,b)=>b.in.localeCompare(a.in));
   $("empty").hidden=list.length>0;
-  $("rows").innerHTML=list.map(b=>{const c=calc(b);return`<tr class="click" data-id="${esc(b.id)}"><td data-l="Casa">${APTS[b.apt]?.name||""}</td><td data-l="Client">${esc(b.nom)||'<span style="color:var(--mute)">(sense nom)</span>'}${b.formRebut?' <span title="Ha omplert el formulari">📨</span>':""}${b.origen==="formulari"&&!b.total&&!b.factura?' <span class="tag" style="background:var(--ochre)">Nova del formulari · falta l\'import</span>':""}</td><td data-l="Dates" style="white-space:nowrap">${fmt(b.in)} – ${fmt(b.out)}</td><td data-l="Nits">${c.n}</td><td data-l="Total" class="n">${eur(c.pagar)}</td><td data-l="Factura">${b.factura?`<span class="tag f">${esc(b.factura)}</span>`:`<span class="tag">Pendent</span>`}</td></tr>`}).join("");
+  $("rows").innerHTML=list.map(b=>{const c=calc(b);return`<tr class="click" data-id="${esc(b.id)}"><td data-l="Casa">${APTS[b.apt]?.name||""}</td><td data-l="Client">${esc(b.nom)||'<span style="color:var(--mute)">(sense nom)</span>'}${b.origen==="formulari"&&!b.total&&!b.factura?' <span class="tag" style="background:var(--ochre)">Nova del formulari · falta l\'import</span>':""}</td><td data-l="Dates" style="white-space:nowrap">${fmt(b.in)} – ${fmt(b.out)}</td><td data-l="Nits">${c.n}</td><td data-l="Total" class="n">${eur(c.pagar)}</td><td data-l="Factura">${b.factura?`<span class="tag f">${esc(b.factura)}</span>`:`<span class="tag">Pendent</span>`}</td><td data-l="Dades">${dadesTag(b)}</td></tr>`}).join("");
 }
 $("rows").addEventListener("click",e=>{const r=e.target.closest("tr[data-id]");if(r){const b=bookings.find(x=>x.id===r.dataset.id);if(b)loadBooking(b)}});
 
