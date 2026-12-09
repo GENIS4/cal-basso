@@ -169,6 +169,7 @@ tr.click:hover td{background:var(--oliveS)}
 .who .btn{padding:8px 14px;min-height:36px}
 @media(max-width:860px){.panel{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:700px){.houses{grid-template-columns:minmax(0,1fr);gap:28px}.hero{background:var(--sky)}.house{border-bottom:14px solid var(--olive)}.grid{grid-template-columns:minmax(0,1fr)}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mute);font-size:13px}}
+.msgPrev{margin:6px 0 8px;font-size:14px}.msgPrev summary{cursor:pointer;color:var(--olive,#4d5b1f);font-weight:600}.msgPrev pre{white-space:pre-wrap;font:inherit;background:#fff;border:1px solid #d9dccb;border-radius:10px;padding:10px 12px;margin:6px 0 0}
 </style>
 </head>
 <body>
@@ -565,7 +566,7 @@ function buildPdf(b){
   const c=calc(b),reg=cfg[APTS[b.apt].reg],iv=c.exempt?"Exempt":"10 %";
   const rows=[{d:"Allotjament turístic · "+APTS[b.apt].name,s:`Estada del ${fmt(b.in)} al ${fmt(b.out)} per a ${b.hostes} hoste${Number(b.hostes)===1?"":"s"}`,q:c.n+" nit"+(c.n===1?"":"s"),b:eur(c.lines[0].base),v:iv,t:eur(c.lines[0].imp)},
     ...c.lines.slice(1).map(l=>({d:l.c||"Servei addicional",q:"1",b:eur(l.base),v:iv,t:eur(l.imp)}))];
-  if(c.taxa>0)rows.push({d:"Impost sobre les estades en establiments turístics",s:`${c.pay} persona${c.pay===1?"":"s"} × ${c.tn} nit${c.tn===1?"":"s"} × ${eur(c.tRate)}${b.menors?` · ${b.menors} hoste${b.menors>1?"s":""} de 16 anys o menys exempt${b.menors>1?"s":""}`:""}${c.n>c.tn?` · màxim ${c.tn} nits`:""}`,q:c.pn+" pern.",b:"—",v:"No subj.",t:eur(c.taxa)});
+  if(c.taxa>0)rows.push({d:"Impost sobre les estades en establiments turístics",s:`${c.pay} ${c.pay===1?"persona":"persones"} × ${c.tn} nit${c.tn===1?"":"s"} × ${eur(c.tRate)}${b.menors?` · ${b.menors} hoste${b.menors>1?"s":""} de 16 anys o menys exempt${b.menors>1?"s":""}`:""}${c.n>c.tn?` · màxim ${c.tn} nits`:""}`,q:c.pn+" pern.",b:"—",v:"No subj.",t:eur(c.taxa)});
   const tot=[["Base imposable",eur(c.base)],[c.exempt?"IVA (exempt)":"IVA 10 %",eur(c.quota)]];
   if(c.taxa>0)tot.push(["Total amb IVA",eur(c.total)],["Impost turístic",eur(c.taxa)]);
   return invoicePdf({accent:[77,91,31],title:"FACTURA",meta:[["Número",b.factura],["Data d'expedició",fmt(b.dataFactura)],["Data de l'operació",fmt(b.out)]],
@@ -610,12 +611,16 @@ function photoJpeg(file){return new Promise((ok,ko)=>{const img=new Image();img.
 // ====== Formulari per als hostes (formulari.html): enllaç per WhatsApp, correu o el xat d'Airbnb ======
 // Enllaç amb el nom de la casa (reserva-cal-pitxo / reserva-cal-miquel): a WhatsApp es veu «Reserva Cal Bassó · Cal …» amb una imatge
 const formUrl=b=>new URL("reserva-cal-"+b.apt+(location.protocol==="file:"?".html":""),location.href).href.split("?")[0]+"?r="+b.token;
-const formMsg=(url,b)=>"Reserva Cal Bassó · "+APTS[b.apt].name+" ("+fmt(b.in)+" – "+fmt(b.out)+")\n\nHola! Per preparar la vostra estada, ompliu aquest formulari amb les dades de tots els viatgers (és obligatori per al registre de viatgers). Gràcies!\nPlease fill in this form for all guests (CA · ES · EN · FR · PT · IT):\n\n👉 "+url;
-function shareRow(url,label,b){const m=formMsg(url,b);return`<div class="fl"><b>${label}</b><div class="flr"><input readonly value="${esc(url)}" aria-label="Enllaç del formulari"><button class="btn" type="button" data-copy="${esc(url)}">📋 Copiar</button><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(m)}">WhatsApp</a><a class="btn" href="mailto:?subject=${encodeURIComponent("Reserva Cal Bassó · "+APTS[b.apt].name)}&body=${encodeURIComponent(m)}">Correu</a></div></div>`}
+const formMsg=(url,b)=>"Reserva Cal Bassó · "+APTS[b.apt].name+" ("+fmt(b.in)+" – "+fmt(b.out)+")\n\n"+
+ "Hola! Moltes gràcies per haver fet la reserva a Cal Bassó. Tot seguit us adjuntem un formulari que és imprescindible que ompliu amb les dades de tots els viatgers, per tal de poder formalitzar el registre obligatori. Només són uns minuts. Moltes gràcies i fins aviat!\n\n"+
+ "¡Hola! Muchas gracias por haber hecho la reserva en Cal Bassó. A continuación os adjuntamos un formulario que es imprescindible rellenar con los datos de todos los viajeros para poder formalizar el registro obligatorio. ¡Muchas gracias y hasta pronto!\n\n"+
+ "Hello! Thank you very much for booking Cal Bassó. Please fill in the form below with the details of every guest: it is required to complete the official guest registration. Thank you, see you soon!\n\n"+
+ "👉 "+url;
+function shareRow(url,label,b){const m=formMsg(url,b);return`<div class="fl"><b>${label}</b><details class="msgPrev"><summary>Veure el missatge que s'envia</summary><pre>${esc(m)}</pre></details><div class="flr"><input readonly value="${esc(url)}" aria-label="Enllaç del formulari"><button class="btn" type="button" data-copy="${esc(m)}">📋 Copiar missatge</button><button class="btn" type="button" data-copy="${esc(url)}">🔗 Copiar enllaç</button><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(m)}">WhatsApp</a><a class="btn" href="mailto:?subject=${encodeURIComponent("Reserva Cal Bassó · "+APTS[b.apt].name)}&body=${encodeURIComponent(m)}">Correu</a></div></div>`}
 let formKey="";
 function renderFormBox(){const b=editing&&bookings.find(x=>x.id===editing),key=b?b.id+"|"+b.token+"|"+b.formRebut+"|"+b.hostes+"|"+b.menors:"gen";if(key===formKey&&$("formBox").innerHTML)return;formKey=key;
   if(b&&b.token){const st=b.formRebut?`✅ El client va omplir el formulari el ${fmt(b.formRebut.slice(0,10))} a les ${new Date(b.formRebut).toLocaleTimeString("ca-ES",{hour:"2-digit",minute:"2-digit"})}.`:"Encara no l'ha omplert.";
-    const nP=Number(b.hostes)||1,pers=b.formRebut?"":` <b>El formulari demanarà les dades de ${nP} persona${nP===1?"":"s"}</b>${b.menors?` (${b.menors} de 16 anys o menys)`:""}: si no és així, canvia «Nombre d'hostes» aquí sota i s'actualitza sol.`;
+    const nP=Number(b.hostes)||1,pers=b.formRebut?"":` <b>El formulari demanarà les dades de ${nP} ${nP===1?"persona":"persones"}</b>${b.menors?` (${b.menors} de 16 anys o menys)`:""}: si no és així, canvia «Nombre d'hostes» aquí sota i s'actualitza sol.`;
     $("formBox").innerHTML=`<div class="flh"><b>📨 Formulari per al client d'aquesta reserva</b><span>${st}${pers} Les dades omplen soles la reserva i el registre de viatgers.</span></div>${shareRow(formUrl(b),"Enllaç únic d'aquesta reserva ("+APTS[b.apt].name+", "+fmt(b.in)+" – "+fmt(b.out)+")",b)}`}
   else $("formBox").innerHTML=`<div class="flh"><b>📨 Formulari per al client</b><span>Marca l'entrada i la sortida al calendari de la casa i prem «Continuar». La reserva es desa sola i aquí et sortirà l'enllaç d'aquesta reserva per enviar-lo per WhatsApp, per correu o pel xat d'Airbnb. Cada client té el seu enllaç.</span></div>`}
 $("formBox").addEventListener("click",async e=>{const b=e.target.closest("[data-copy]");if(!b)return;const u=b.dataset.copy;
@@ -772,7 +777,7 @@ function buildRectPdf(r){
   const d=r.dades||{},neg=x=>eur(-(Number(x)||0)),n=nights(d.in,d.out),iv=d.exempt?"Exempt":"10 %";
   const ls=d.lines||[{c:"Allotjament",base:(d.base||0)+(d.ex||0),imp:d.total}];
   const rows=ls.map((l,i)=>i===0?{d:"Allotjament turístic · "+APTS[d.apt].name,s:`Estada del ${fmt(d.in)} al ${fmt(d.out)}`,q:"-"+n+" nit"+(n===1?"":"s"),b:neg(l.base),v:iv,t:neg(l.imp)}:{d:l.c||"Servei addicional",q:"-1",b:neg(l.base),v:iv,t:neg(l.imp)});
-  if(d.taxa>0)rows.push({d:"Impost sobre les estades en establiments turístics",s:d.pay&&d.tn?`${d.pay} persona${d.pay==1?"":"s"} × ${d.tn} nit${d.tn==1?"":"s"} × ${eur(d.tRate||0)}`:"",q:d.pn?"-"+d.pn+" pern.":"",b:"—",v:"No subj.",t:neg(d.taxa)});
+  if(d.taxa>0)rows.push({d:"Impost sobre les estades en establiments turístics",s:d.pay&&d.tn?`${d.pay} ${d.pay==1?"persona":"persones"} × ${d.tn} nit${d.tn==1?"":"s"} × ${eur(d.tRate||0)}`:"",q:d.pn?"-"+d.pn+" pern.":"",b:"—",v:"No subj.",t:neg(d.taxa)});
   const tot=[["Base imposable",neg((d.base||0)+(d.ex||0))],[d.exempt?"IVA (exempt)":"IVA 10 %",neg(d.quota)]];
   if(d.taxa>0)tot.push(["Total amb IVA",neg(d.total)],["Impost turístic",neg(d.taxa)]);
   return invoicePdf({accent:[160,52,34],title:"FACTURA RECTIFICATIVA",meta:[["Número",r.numero],["Data d'expedició",fmt(r.data)],["Rectifica",r.factura_original],["Data factura original",fmt(r.data_original)]],
@@ -928,7 +933,7 @@ $("form").addEventListener("input",update);
   if(h===Number(b.hostes)&&m===Number(b.menors||0))return;
   const{error}=await db.from("reserves").update({hostes:h,menors:m}).eq("id",b.id);
   if(error){$("fMsg").textContent="❌ No s'ha pogut desar el nombre d'hostes: "+(error.message||"");return}
-  b.hostes=h;b.menors=m;formKey="";renderFormBox();$("fMsg").textContent=`✅ Desat: el formulari demanarà les dades de ${h} persona${h===1?"":"s"}.`}));
+  b.hostes=h;b.menors=m;formKey="";renderFormBox();$("fMsg").textContent=`✅ Desat: el formulari demanarà les dades de ${h} ${h===1?"persona":"persones"}.`}));
 $("clear").addEventListener("click",()=>clearForm());
 $("del").addEventListener("click",remove);
 $("pdf").addEventListener("click",makeInvoice);
