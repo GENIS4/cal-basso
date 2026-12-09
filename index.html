@@ -315,6 +315,10 @@ tr.click:hover td{background:var(--oliveS)}
       <div class="qhead"><div><h3>Facturació</h3><p class="sub">Total facturat per mesos i per anys · imports amb IVA, sense l'impost turístic · per data de la factura</p></div></div><span class="chev" aria-hidden="true"></span>
       <div class="qbig" id="fBig"></div><p class="more">Toca per veure el detall mes a mes</p></summary><div class="fb" id="fYears"></div></details>
 
+    <details class="card fold big" data-fold="benef" id="benefSec"><summary>
+      <div class="qhead"><div><h3>Benefici</h3><p class="sub">El que et queda de la facturació un cop tret l'IVA i l'impost turístic · per mesos i per anys</p></div></div><span class="chev" aria-hidden="true"></span>
+      <div class="qbig" id="bBig"></div><p class="more">Toca per veure el detall mes a mes</p></summary><div class="fb" id="bYears"></div></details>
+
     <details class="card fold" data-fold="cfg" id="cfg"><summary><h3>Dades de qui factura</h3><span class="chev" aria-hidden="true"></span></summary><div class="fb">
       <p class="lead" style="color:var(--mute)">Surten a cada factura. Omple-les una vegada.</p>
       <form class="grid" id="cfgForm">
@@ -871,16 +875,21 @@ function badgeHtml(left,total){
 }
 // ====== Facturació per mesos i anys ======
 const MES_N=["Gener","Febrer","Març","Abril","Maig","Juny","Juliol","Agost","Setembre","Octubre","Novembre","Desembre"];
-function renderFact(){const inv=bookings.filter(b=>b.factura&&b.dataFactura).map(entryOf);
-  if(!inv.length){$("fBig").innerHTML=`<div><small>Facturat</small><b>${eur(0)}</b></div>`;$("fYears").innerHTML='<p class="note">Encara no hi ha cap factura.</p>';return}
+function renderYearsBox(big,box,val,sub){const inv=bookings.filter(b=>b.factura&&b.dataFactura).map(entryOf);
+  if(!inv.length){$(big).innerHTML=`<div><small>Total</small><b>${eur(0)}</b></div>`;$(box).innerHTML='<p class="note">Encara no hi ha cap factura.</p>';return}
   const now=new Date(),cy=now.getFullYear(),cm=now.getMonth()+1,by={};
-  inv.forEach(e=>{const y=+e.date.slice(0,4),m=+e.date.slice(5,7);(by[y]=by[y]||{})[m]=by[y][m]||{t:0,b:0,q:0,n:0};const o=by[y][m];o.t+=e.total;o.b+=e.base+e.ex;o.q+=e.quota;o.n++});
-  const ys=Object.keys(by).map(Number).sort((a,b)=>b-a),first=ys[ys.length-1],tot=y=>Object.values(by[y]).reduce((a,o)=>a+o.t,0);
-  $("fBig").innerHTML=ys.slice(0,3).map((y,i)=>`<div${i===0?' class="res"':""}><small>Total ${y}</small><b>${eur(tot(y))}</b></div>`).join("");
-  $("fYears").innerHTML=ys.map((y,i)=>{const ms=Object.keys(by[y]).map(Number),m0=y===first?Math.min(...ms):1,m1=Math.max(y<cy?12:y===cy?cm:1,...ms),cells=[];
-    for(let m=m0;m<=m1;m++){const o=by[y][m];cells.push(`<div${o?"":' class="zero"'}><small>${MES_N[m-1]}</small><b>${eur(o?o.t:0)}</b>${o?`<i>${o.n} factur${o.n===1?"a":"es"} · base ${eur(o.b)} · IVA ${eur(o.q)}</i>`:""}</div>`)}
+  inv.forEach(e=>{const y=+e.date.slice(0,4),m=+e.date.slice(5,7);(by[y]=by[y]||{})[m]=by[y][m]||{v:0,t:0,b:0,q:0,x:0,n:0};const o=by[y][m];o.v+=val(e);o.t+=e.total;o.b+=e.base+e.ex;o.q+=e.quota;o.x+=e.taxa;o.n++});
+  const ys=Object.keys(by).map(Number).sort((a,b)=>b-a),first=ys[ys.length-1],tot=y=>Object.values(by[y]).reduce((a,o)=>a+o.v,0);
+  $(big).innerHTML=ys.slice(0,3).map((y,i)=>`<div${i===0?' class="res"':""}><small>Total ${y}</small><b>${eur(tot(y))}</b></div>`).join("");
+  $(box).innerHTML=ys.map((y,i)=>{const ms=Object.keys(by[y]).map(Number),m0=y===first?Math.min(...ms):1,m1=Math.max(y<cy?12:y===cy?cm:1,...ms),cells=[];
+    for(let m=m0;m<=m1;m++){const o=by[y][m];cells.push(`<div${o?"":' class="zero"'}><small>${MES_N[m-1]}</small><b>${eur(o?o.v:0)}</b>${o?`<i>${sub(o)}</i>`:""}</div>`)}
     const n=Object.values(by[y]).reduce((a,o)=>a+o.n,0);
     return`<details class="yr"${i===0?" open":""}><summary><b>${y}</b><span>${eur(tot(y))}</span></summary><div class="qbig">${cells.join("")}<div class="res"><small>Total ${y}</small><b>${eur(tot(y))}</b><i>${n} factur${n===1?"a":"es"}</i></div></div></details>`}).join("")}
+const nF=o=>o.n+" factur"+(o.n===1?"a":"es");
+function renderFact(){
+  renderYearsBox("fBig","fYears",e=>e.total,o=>`${nF(o)} · base ${eur(o.b)} · IVA ${eur(o.q)}`);
+  renderYearsBox("bBig","bYears",e=>e.base+e.ex,o=>`${nF(o)} · cobrat ${eur(o.t+o.x)} · IVA ${eur(o.q)} · impost turístic ${eur(o.x)}`);
+}
 function renderQ(){try{renderFact()}catch(_){}
   const{inv,per,T}=qData(),V=qVat(T),res=V.res;
   $("qName").textContent=qN+"T "+qY;
