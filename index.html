@@ -621,9 +621,12 @@ let formKey="";
 function renderFormBox(){const b=editing&&bookings.find(x=>x.id===editing),key=b?b.id+"|"+b.token+"|"+b.formRebut+"|"+b.hostes+"|"+b.menors:"gen";if(key===formKey&&$("formBox").innerHTML)return;formKey=key;
   if(b&&b.token){const st=b.formRebut?`✅ El client va omplir el formulari el ${fmt(b.formRebut.slice(0,10))} a les ${new Date(b.formRebut).toLocaleTimeString("ca-ES",{hour:"2-digit",minute:"2-digit"})}.`:"Encara no l'ha omplert.";
     const nP=Number(b.hostes)||1,pers=b.formRebut?"":` <b>El formulari demanarà les dades de ${nP} ${nP===1?"persona":"persones"}</b>${b.menors?` (${b.menors} de 16 anys o menys)`:""}: si no és així, canvia «Nombre d'hostes» aquí sota i s'actualitza sol.`;
-    $("formBox").innerHTML=`<div class="flh"><b>📨 Formulari per al client d'aquesta reserva</b><span>${st}${pers} Les dades omplen soles la reserva i el registre de viatgers.</span></div>${shareRow(formUrl(b),"Enllaç únic d'aquesta reserva ("+APTS[b.apt].name+", "+fmt(b.in)+" – "+fmt(b.out)+")",b)}`}
+    $("formBox").innerHTML=`<div class="flh"><b>📨 Formulari per al client d'aquesta reserva</b><span>${st}${pers} Les dades omplen soles la reserva i el registre de viatgers.${b.formRebut?" L'enllaç és d'un sol ús: el client ja només pot veure el que va enviar.":""}</span>${b.formRebut&&!b.factura?`<button class="btn" type="button" id="formReobrir" style="margin-top:8px">🔓 Deixar que el torni a omplir</button>`:""}</div>${shareRow(formUrl(b),"Enllaç únic d'aquesta reserva ("+APTS[b.apt].name+", "+fmt(b.in)+" – "+fmt(b.out)+")",b)}`}
   else $("formBox").innerHTML=`<div class="flh"><b>📨 Formulari per al client</b><span>Marca l'entrada i la sortida al calendari de la casa i prem «Continuar». La reserva es desa sola i aquí et sortirà l'enllaç d'aquesta reserva per enviar-lo per WhatsApp, per correu o pel xat d'Airbnb. Cada client té el seu enllaç.</span></div>`}
-$("formBox").addEventListener("click",async e=>{const b=e.target.closest("[data-copy]");if(!b)return;const u=b.dataset.copy;
+$("formBox").addEventListener("click",async e=>{if(e.target.id==="formReobrir"){const bk=editing&&bookings.find(x=>x.id===editing);if(!bk)return;
+    const{error}=await db.from("reserves").update({formulari_rebut:null}).eq("id",bk.id);if(error){$("fMsg").textContent="❌ No s'ha pogut reobrir: "+(error.message||"");return}
+    bk.formRebut=null;formKey="";renderFormBox();$("fMsg").textContent="🔓 Fet: el client pot tornar a omplir el formulari amb el mateix enllaç.";return}
+  const b=e.target.closest("[data-copy]");if(!b)return;const u=b.dataset.copy;
   try{await navigator.clipboard.writeText(u)}catch(_){const i=b.parentNode.querySelector("input");i.select();document.execCommand("copy")}
   const t=b.textContent;b.textContent="✅ Copiat";setTimeout(()=>b.textContent=t,1500)});
 

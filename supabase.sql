@@ -359,7 +359,13 @@ create or replace function formulari_info(p_token uuid default null) returns jso
 language sql stable security definer set search_path = public as $$
   select jsonb_build_object(
     'responsable', (select nom from config where id = 1),
-    'reserva', (select jsonb_build_object('apt', apt, 'entrada', entrada, 'sortida', sortida, 'hostes', hostes, 'enviat', formulari_rebut is not null)
+    'reserva', (select jsonb_build_object('apt', apt, 'entrada', entrada, 'sortida', sortida, 'hostes', hostes, 'enviat', formulari_rebut is not null,
+                  -- Un cop enviat, el client pot tornar a veure les dades (només lectura) amb el mateix enllaç
+                  'viatgers', case when formulari_rebut is not null then
+                     (select coalesce(jsonb_agg(jsonb_build_object('nom', v.nom, 'c1', v.cognom1, 'c2', v.cognom2, 'tdoc', v.tipus_doc, 'doc', v.doc,
+                        'sexe', v.sexe, 'naix', v.naixement, 'nac', v.nacionalitat, 'email', v.email, 'tel', v.tel, 'par', v.parentiu,
+                        'adr', v.adreca, 'cp', v.cp, 'loc', v.localitat, 'pais', v.pais) order by v.ordre), '[]'::jsonb)
+                        from viatgers v where v.reserva = reserves.id) end)
                 from reserves where p_token is not null and form_token = p_token));
 $$;
 revoke execute on function formulari_info(uuid) from public;
@@ -384,6 +390,8 @@ begin
   if p_token is not null then
     select id, factura, entrada into v_id, v_fac, v_ent from reserves where form_token = p_token for update;
     if not found then raise exception 'FORM: enllaç'; end if;
+    -- Enllaç d'un sol ús: un cop enviat ja no es pot tornar a enviar (Genis el pot reobrir des de la web)
+    if exists (select 1 from reserves where id = v_id and formulari_rebut is not null) then raise exception 'FORM: ja enviat'; end if;
     -- El formulari ha de portar exactament les persones de la reserva
     if jsonb_array_length(p_viatgers) <> coalesce((select hostes from reserves where id = v_id), jsonb_array_length(p_viatgers)) then
       raise exception 'FORM: persones';
