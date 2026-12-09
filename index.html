@@ -170,6 +170,7 @@ tr.click:hover td{background:var(--oliveS)}
 @media(max-width:860px){.panel{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:700px){.houses{grid-template-columns:minmax(0,1fr);gap:28px}.hero{background:var(--sky)}.house{border-bottom:14px solid var(--olive)}.grid{grid-template-columns:minmax(0,1fr)}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mute);font-size:13px}}
 .msgPrev{margin:6px 0 8px;font-size:14px}.msgPrev summary{cursor:pointer;color:var(--olive,#4d5b1f);font-weight:600}.msgPrev pre{white-space:pre-wrap;font:inherit;background:#fff;border:1px solid #d9dccb;border-radius:10px;padding:10px 12px;margin:6px 0 0}
+.autofac{background:#fff;border:1px solid #d9dccb;border-left:5px solid #4d5b1f;border-radius:12px;padding:10px 14px;margin:0 0 12px;font-size:15px;display:grid;gap:6px}.autofac a{color:inherit}
 </style>
 </head>
 <body>
@@ -193,6 +194,7 @@ tr.click:hover td{background:var(--oliveS)}
       <div><h1>Cal Bassó</h1><p class="sub">Reserves i factures de Cal Pitxo i Cal Miquel · IVA 10% per a estades fins a 30 nits</p></div>
       <div class="who"><span class="status" id="status">Connectant…</span><button class="btn" id="logout" type="button" hidden>Sortir</button></div>
     </div>
+    <div id="autoFac"></div>
     <div id="due"></div>
     <div class="houses" id="houses"></div>
   </div>
@@ -966,7 +968,39 @@ async function loadAll(){
   quarters={};(t.data||[]).forEach(q=>quarters[q.clau]={suportat:Number(q.suportat)});
   $("status").textContent=me+" · "+bookings.length+" reserves";
   drawAll();renderRows();update();renderQ();
+  autoFactures();
 }
+
+// ====== Factures automàtiques: quan una reserva s'acaba (dia de sortida), es fa la factura sola i es desa a Drive ======
+// Corre cada cop que s'obre la web (i cada hora si es queda oberta). La data d'expedició és sempre el dia de sortida,
+// així que fer-la un dia o un altre no canvia la factura. Si falten dades no es factura i surt un avís a dalt.
+const AUTO_DES="2026-12-09"; // reserves que acaben a partir d'aquest dia (quan es va posar en marxa)
+let autoBusy=false;const autoTried=new Set(),autoErr={},autoDone=[];
+async function autoFactures(){
+  if(autoBusy||!db)return;const avui=iso(new Date());
+  const acabades=bookings.filter(b=>!b.factura&&b.out&&b.out>=AUTO_DES&&b.out<=avui).sort((a,b)=>a.out<b.out?-1:a.out>b.out?1:0);
+  const falta=[],fetes=[];
+  for(const b of acabades){const f=[];if(!(Number(b.total)>0))f.push("l'import");if(!b.nom)f.push("el nom del client");if(!b.doc)f.push("el document del client");if(f.length)falta.push({b,f})}
+  const llestes=acabades.filter(b=>!falta.some(x=>x.b===b)&&!autoTried.has(b.id));
+  if(llestes.length&&window.jspdf&&cfg.nom&&cfg.nif){autoBusy=true;
+    try{for(const b of llestes){autoTried.add(b.id);
+      try{{const tr=calc(b).tRate;const{error:te}=await db.from("reserves").update({taxa_pn:tr}).eq("id",b.id);if(!te)b.taxaPn=tr;}
+        const{data:num,error}=await db.rpc("emet_factura",{p_id:b.id,p_data:b.out});if(error)throw error;
+        b.factura=num;b.dataFactura=b.out;let drive=false;
+        if(DRIVE_URL){try{await driveSave(monthPath(b.dataFactura),safeName(b.factura+" "+APTS[b.apt].name+" "+b.nom)+".pdf",buildPdf(b));drive=true}catch(_){}}
+        fetes.push({b,drive});autoDone.push({b,drive});delete autoErr[b.id];
+      }catch(e){autoErr[b.id]="no s'ha pogut fer ("+(e&&e.code||"error")+")"}}
+    }finally{autoBusy=false}
+    if(fetes.length){if(editing&&fetes.some(x=>x.b.id===editing))setLocked(true);drawAll();renderRows();renderQ();update()}}
+  const cfgFalta=acabades.length&&!(cfg.nom&&cfg.nif);
+  const items=[...autoDone.map(x=>`✅ Factura <b>${esc(x.b.factura)}</b> feta sola · ${esc(APTS[x.b.apt].name)} · ${esc(x.b.nom)}${DRIVE_URL?(x.drive?" · desada a Drive":" · <b>no s'ha pogut desar a Drive</b>: obre la reserva i prem «Generar factura PDF»"):""}`),
+    ...falta.map(x=>`⚠️ <a href="#" data-obre="${x.b.id}">${esc(APTS[x.b.apt].name)} · ${fmt(x.b.in)} – ${fmt(x.b.out)}${x.b.nom?" · "+esc(x.b.nom):""}</a>: la reserva ja s'ha acabat però no es pot facturar perquè falta ${x.f.length>1?x.f.slice(0,-1).join(", ")+" i "+x.f[x.f.length-1]:x.f[0]}.`),
+    ...Object.keys(autoErr).map(id=>{const b=bookings.find(y=>y.id===id);return b&&!b.factura?`⚠️ ${esc(APTS[b.apt].name)} · ${esc(b.nom)}: la factura automàtica ${autoErr[id]}. Prem «Generar factura PDF» a la reserva.`:""}).filter(Boolean),
+    ...(cfgFalta?["⚠️ Hi ha reserves acabades sense factura: omple les «Dades de qui factura» perquè es puguin fer soles."]:[])];
+  $("autoFac").innerHTML=items.length?`<div class="autofac">${items.map(x=>`<div>${x}</div>`).join("")}</div>`:"";
+}
+$("autoFac").addEventListener("click",e=>{const a=e.target.closest("[data-obre]");if(!a)return;e.preventDefault();const b=bookings.find(x=>x.id===a.dataset.obre);if(b){loadBooking(b);openBooking&&openBooking()}});
+setInterval(()=>{if(db)autoFactures()},3600*1000);
 
 let entering=false;
 async function enter(sb,s){
