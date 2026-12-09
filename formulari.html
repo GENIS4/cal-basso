@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Cal Bassó · Formulari de viatgers</title>
+<title>Formulari de viatgers · Arbeca</title>
 <meta name="robots" content="noindex">
-<meta property="og:title" content="Reserva Cal Bassó · Arbeca">
+<meta property="og:title" content="Reserva · Arbeca">
 <meta property="og:description" content="Formulari d'entrada · Formulario de entrada · Check-in form">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -27,7 +27,7 @@ h1{font:700 32px/1.05 Fraunces,Georgia,serif;margin:0}
 .langs{float:right;display:flex;align-items:center;gap:6px;margin-left:12px}
 .langs label{margin:0;font-size:20px}
 .langs select{width:auto;min-height:40px;padding:6px 10px;font-size:15px;font-weight:600;border-color:var(--olive);color:var(--olive)}
-#casaT{display:block;font-size:.62em;color:var(--olive);margin-top:4px}
+
 .req{color:var(--red);font-weight:700;margin-left:2px}
 .legend{font-size:14px;color:var(--mute);margin:14px 2px 0}
 main{padding:0 14px calc(env(safe-area-inset-bottom,0px) + 40px)}
@@ -65,9 +65,9 @@ input:focus,select:focus{outline:3px solid var(--oliveS);border-color:var(--oliv
 </style>
 </head>
 <body>
-<header class="top hero"><div class="wrap"><div class="heroPic"><img src="facana.jpg" alt="Cal Bassó, Carrer Francesc Macià 14, Arbeca"></div>
+<header class="top hero"><div class="wrap"><div class="heroPic"><img src="facana.jpg" alt="Carrer Francesc Macià 14, Arbeca"></div>
   <div class="langs"><label for="lang">🌐</label><select id="lang" aria-label="Idioma / Language"><option value="ca">Català</option><option value="es">Castellano</option><option value="en">English</option><option value="fr">Français</option><option value="pt">Português</option><option value="it">Italiano</option></select></div>
-  <h1>Cal Bassó<span id="casaT"></span></h1><p data-t="sub"></p>
+  <h1 id="casaT">&nbsp;</h1><p data-t="sub"></p>
 </div></header>
 <main><div class="wrap">
   <form id="f" novalidate>
@@ -166,10 +166,10 @@ function render(){
   document.querySelectorAll("[data-t]").forEach(x=>x.textContent=String(t[x.dataset.t]).replace("{casa}",casaN(fixed?fixed.apt:$("apt").value)));
   $("lang").value=L;$("legend").innerHTML=(fixed?"<b>"+esc(travs.length===1?t.nP1:t.nPn.replace("{n}",travs.length))+"</b><br>":"")+'<span class="req">*</span> '+esc(t.reqL);
   $("add").hidden=!!fixed;
-  const casa=fixed?fixed.apt:($("apt").value||"");$("casaT").textContent=casa?" ("+(casa==="pitxo"?"Cal Pitxo":"Cal Miquel")+")":"";
-  $("priv").textContent=t.privT.replace("{r}",resp||"Cal Bassó, Arbeca");
+  const casa=fixed?fixed.apt:($("apt").value||"");$("casaT").textContent=casa?(casa==="pitxo"?"Cal Pitxo":"Cal Miquel"):"Arbeca";
+  $("priv").textContent=t.privT.replace("{r}",resp||"Arbeca");
   if(fixed)document.querySelector('[data-t="stayL"]').textContent=t.stayL.replace(/^[^.]*\.\s*/,"");
-  if(fixed)document.title="Reserva Cal Bassó · "+(fixed.apt==="pitxo"?"Cal Pitxo":"Cal Miquel");
+  if(fixed)document.title="Reserva "+(fixed.apt==="pitxo"?"Cal Pitxo":"Cal Miquel");
   if(fixed){$("stayFixed").hidden=false;$("stayPick").hidden=true;$("stayFixed").textContent=(fixed.apt==="pitxo"?"Cal Pitxo":"Cal Miquel")+" · "+fmt(fixed.entrada)+" – "+fmt(fixed.sortida)}
   const ent=fixed?fixed.entrada:$("ent").value;
   $("travs").innerHTML=travs.map((v,i)=>{const first=i===0,minor=age(v.naix,ent)<14,kid=age(v.naix,ent)<18,same=!first&&v.same!==false;
@@ -224,7 +224,7 @@ $("f").addEventListener("submit",async e=>{
   const today=new Date().toISOString().slice(0,10);$("ent").min=today;$("sor").min=today;
   travs[0].nac="";render();
   try{const j=await rpc("formulari_info",{p_token:TOKEN});resp=j&&j.responsable||"";
-    if(j&&j.reserva)fixed=j.reserva;else{$("f").hidden=true;$("done").hidden=false;$("done").innerHTML="<b>Cal Bassó</b><span>"+esc(T[L].eLink)+"</span>"}
+    if(j&&j.reserva)fixed=j.reserva;else{$("f").hidden=true;$("done").hidden=false;$("done").innerHTML="<b>Arbeca</b><span>"+esc(T[L].eLink)+"</span>"}
     // Tantes fitxes com hostes té la reserva (ni més ni menys)
     if(fixed){const n=Math.max(1,Math.min(12,Number(fixed.hostes)||1));while(travs.length<n)travs.push({same:true});travs.length=n}
     readTravs();render();}catch(_){}
