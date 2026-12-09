@@ -569,7 +569,7 @@ function buildPdf(b){
   if(c.taxa>0)rows.push({d:"Impost sobre les estades en establiments turístics",s:`${c.pay} ${c.pay===1?"persona":"persones"} × ${c.tn} nit${c.tn===1?"":"s"} × ${eur(c.tRate)}${b.menors?` · ${b.menors} hoste${b.menors>1?"s":""} de 16 anys o menys exempt${b.menors>1?"s":""}`:""}${c.n>c.tn?` · màxim ${c.tn} nits`:""}`,q:c.pn+" pern.",b:"—",v:"No subj.",t:eur(c.taxa)});
   const tot=[["Base imposable",eur(c.base)],[c.exempt?"IVA (exempt)":"IVA 10 %",eur(c.quota)]];
   if(c.taxa>0)tot.push(["Total amb IVA",eur(c.total)],["Impost turístic",eur(c.taxa)]);
-  return invoicePdf({accent:[77,91,31],title:"FACTURA",meta:[["Número",b.factura],["Data d'expedició",fmt(b.dataFactura)],["Data de l'operació",fmt(b.out)]],
+  return invoicePdf({accent:[77,91,31],title:"FACTURA",meta:[["Número",b.factura],["Data d'expedició",fmt(b.dataFactura)]],
     client:[["",b.nom,true],["NIF / Document",b.doc],["",b.adreca],["",b.pais&&!(b.adreca||"").includes(b.pais)?b.pais:""],["",b.email]],
     stay:stayRows(b,c.n,reg),rows,totals:tot,grandLabel:"TOTAL A PAGAR",grand:eur(c.pagar),
     vat:[[iv==="Exempt"?"Exempt":"IVA 10 %",eur(c.base),eur(c.quota)]],pay:b.pagament||"",
@@ -584,8 +584,9 @@ async function makeInvoice(){
   try{
     if(!b.factura){
       {const tr=calc(b).tRate;const{error:te}=await db.from("reserves").update({taxa_pn:tr}).eq("id",b.id);if(!te)b.taxaPn=tr;}
-      const{data:num,error}=await db.rpc("emet_factura",{p_id:b.id,p_data:today});if(error)throw error;
-      b.factura=num;b.dataFactura=today;setLocked(true);drawAll();renderRows();renderQ();
+      // La data d'expedició és sempre el dia de sortida de la reserva
+      const dExp=b.out;const{data:num,error}=await db.rpc("emet_factura",{p_id:b.id,p_data:dExp});if(error)throw error;
+      b.factura=num;b.dataFactura=dExp;setLocked(true);drawAll();renderRows();renderQ();
     }
     const blob=buildPdf(b);
     if(!dl){$("iMsg").textContent="Factura "+b.factura+" emesa, però aquesta vista no permet baixar fitxers. Obre la pàgina al navegador o a l'app d'escriptori.";}
