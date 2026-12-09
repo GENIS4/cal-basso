@@ -15,6 +15,16 @@
 body{margin:0;background:var(--wall);color:var(--ink);font:17px/1.5 Figtree,system-ui,sans-serif;-webkit-text-size-adjust:100%}
 .top{background:var(--sky);border-bottom:16px solid var(--olive);padding:calc(env(safe-area-inset-top,0px) + 14px) 18px 18px}
 .wrap{max-width:640px;margin:0 auto}
+.top.hero{position:relative;padding:0;overflow:hidden;background:#1d2010;min-height:430px;display:flex;align-items:flex-end}
+.heroPic{position:absolute;top:0;left:0;right:0;bottom:0}.heroPic img{width:100%;height:100%;object-fit:cover;object-position:center 78%;display:block}
+.heroPic:after{content:"";position:absolute;top:0;left:0;right:0;bottom:0;background:linear-gradient(to bottom,rgba(15,17,8,.45),rgba(15,17,8,0) 28%,rgba(15,17,8,0) 45%,rgba(15,17,8,.88))}
+.hero .wrap{position:relative;width:100%;padding:calc(env(safe-area-inset-top,0px) + 12px) 18px 20px}
+.top.hero p{color:rgba(255,255,255,.9);text-shadow:0 1px 6px rgba(0,0,0,.5)}.hero h1{color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.35);margin-top:250px}.hero #casaT{color:#e6ebd2}.hero p{color:rgba(255,255,255,.88)}
+.hero .langs select{background:rgba(255,255,255,.92);border-color:#fff}.hero .langs label{filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
+@media(min-width:760px){.top.hero{min-height:420px;display:flex;background:var(--sky)}.heroPic{left:auto;width:44%}.heroPic:after{background:linear-gradient(to right,var(--sky),rgba(227,238,242,0) 22%)}
+ .heroPic img{object-position:center 72%}.hero .wrap{padding:30px 32px 44px}.hero .wrap>*{max-width:52%}.top.hero .wrap{position:static}.hero .wrap>*{position:relative}.top.hero .langs{position:absolute;right:32px;top:24px;z-index:2;max-width:none}
+ .hero h1{color:var(--ink);text-shadow:none;margin-top:0;font-size:52px}.hero #casaT{color:var(--olive)}.top.hero p{color:var(--mute);text-shadow:none}}
+
 h1{font:700 32px/1.05 Fraunces,Georgia,serif;margin:0}
 .top p{margin:4px 0 0;color:var(--mute)}
 .langs{float:right;display:flex;align-items:center;gap:6px;margin-left:12px}
@@ -58,7 +68,7 @@ input:focus,select:focus{outline:3px solid var(--oliveS);border-color:var(--oliv
 </style>
 </head>
 <body>
-<header class="top"><div class="wrap">
+<header class="top hero"><div class="heroPic"><img src="facana.jpg" alt="Cal Bassó, Carrer Francesc Macià 14, Arbeca"></div><div class="wrap">
   <div class="langs"><label for="lang">🌐</label><select id="lang" aria-label="Idioma / Language"><option value="ca">Català</option><option value="es">Castellano</option><option value="en">English</option><option value="fr">Français</option><option value="pt">Português</option><option value="it">Italiano</option></select></div>
   <h1>Cal Bassó<span id="casaT"></span></h1><p data-t="sub"></p>
 </div></header>
