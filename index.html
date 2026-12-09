@@ -225,8 +225,8 @@ tr.click:hover td{background:var(--oliveS)}
           <div class="full"><label for="adreca">Adreça del client</label><input id="adreca"></div>
           <div><label for="email">Correu</label><input id="email" type="email"></div>
           <div><label for="tel">Telèfon</label><input id="tel" type="tel"></div>
-          <div><label for="total">Import de l'allotjament amb IVA (€)</label><input id="total" type="number" min="0" step="0.01"></div>
-          <div style="align-self:end"><p class="note" style="margin:0 0 10px">L'import de l'allotjament, amb l'IVA inclòs.</p><input id="incl" type="checkbox" checked hidden></div>
+          <div><label for="total">Import total a pagar (€)</label><input id="total" type="number" min="0" step="0.01"></div>
+          <div style="align-self:end"><p class="note" style="margin:0 0 10px">Tot inclòs (IVA i impost turístic). La web en treu l'impost turístic i l'IVA.</p><input id="incl" type="checkbox" checked hidden></div>
           <div class="full"><label>Línies extra a la factura (neteja, altres serveis) · import amb l'IVA inclòs</label><div id="exList"></div><button class="btn" type="button" id="addEx" style="margin-top:6px">+ Afegir línia extra</button></div>
         </div>
         <div class="btns">
@@ -462,17 +462,19 @@ function clearForm(redraw=true){
 }
 
 function calc(o){
-  const n=nights(o.in,o.out),exempt=n>30,rate=exempt?0:0.10;
-  const sumEx=(o.extres||[]).reduce((a,x)=>a+(Number(x.imp)||0),0),gross=(Number(o.total)||0)+sumEx;
-  const base=gross/(1+rate),quota=base*rate,total=gross;
-  const lines=[{c:"Allotjament",imp:Number(o.total)||0},...(o.extres||[]).map(x=>({c:x.c,imp:Number(x.imp)||0}))].map(l=>({...l,base:Math.round(l.imp/(1+rate)*100)/100}));
+  // L'import entrat és el TOTAL A PAGAR (IVA i impost turístic inclosos). D'aquí es treu l'impost turístic i després l'IVA del 10%.
+  const n=nights(o.in,o.out),exempt=n>30,rate=exempt?0:0.10,r2=x=>Math.round(x*100)/100;
   const tn=Math.max(0,Math.min(n,TAXA_MAX_NITS)),pay=Math.max(0,(Number(o.hostes)||0)-(Number(o.menors)||0)),pn=pay*tn;
   // Sense factura: tarifa oficial de cada nit (o l'import manual de «Dades de qui factura»). Amb factura: la que es va aplicar.
   let perNits=0;for(let k=0;k<tn;k++)perNits+=Number(cfg.taxa)>0?Number(cfg.taxa):taxaOficial(addDays(o.in,k));
   const tRate=o.factura?(Number(o.taxaPn)||0):(tn?Math.round(perNits/tn*100)/100:taxaOficial(o.in||today));
-  const taxa=o.factura?Math.round(pn*tRate*100)/100:Math.round(pay*perNits*100)/100;
-  const r2=x=>Math.round(x*100)/100;
-  return{lines,sumEx,n,exempt,rate,base:r2(base),quota:r2(quota),total:r2(total),tRate,tn,pay,pn,taxa,pagar:r2(r2(total)+taxa)};
+  const entrat=Number(o.total)||0;
+  const taxa=Math.min(entrat,o.factura?r2(pn*tRate):r2(pay*perNits));
+  const allot=r2(entrat-taxa);
+  const sumEx=(o.extres||[]).reduce((a,x)=>a+(Number(x.imp)||0),0),total=r2(allot+sumEx);
+  const base=r2(total/(1+rate)),quota=r2(total-base);
+  const lines=[{c:"Allotjament",imp:allot},...(o.extres||[]).map(x=>({c:x.c,imp:Number(x.imp)||0}))].map(l=>({...l,base:r2(l.imp/(1+rate))}));
+  return{lines,sumEx,n,exempt,rate,base,quota,total,tRate,tn,pay,pn,taxa,pagar:r2(entrat+sumEx)};
 }
 function update(){
   const o=readForm(),c=calc(o);
